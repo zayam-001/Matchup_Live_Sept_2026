@@ -298,3 +298,58 @@
 .spx-theme-crimson .spx-hero__title, .spx-theme-crimson .spx-dock span { font-family: 'Barlow Condensed', 'Poppins', sans-serif !important; letter-spacing: .02em; text-transform: uppercase; }
 .spx-theme-crimson .spx-hero__title { letter-spacing: .03em !important; }
 .spx-theme-crimson .spx-panel { background: rgba(255, 255, 255, .06); border-color: rgba(255, 210, 218, .2); box-shadow: 0 18px 50px rgba(30, 0, 8, .35); }
+
+/* ==========================================================================
+   DIB theme (The Padel League, Dubai Islamic Bank): deep court green stage,
+   gold headings and a lime ball-glow accent, after the event poster.
+   ========================================================================== */
+.spx-theme-dib, .spx-theme-dib .spx {
+  --spx-navy: #05261A;
+  --spx-navy-2: #0A3524;
+  --spx-card: rgba(14, 74, 46, .6);
+  --spx-card-2: rgba(8, 48, 30, .85);
+  --spx-line: rgba(214, 236, 180, .14);
+  --spx-orange: #C9A35B;
+  --spx-peach: #D8F041;
+  --spx-muted: #C3D6C6;
+  --spx-grad: linear-gradient(135deg, #E2C27F 0%, #C9A35B 50%, #A8833E 100%);
+}
+.spx-root.spx-theme-dib {
+  background:
+    radial-gradient(ellipse 50% 40% at 50% 38%, rgba(190, 240, 60, .16), transparent 72%),
+    radial-gradient(ellipse 60% 55% at 100% 0%, rgba(30, 140, 80, .35), transparent 70%),
+    linear-gradient(170deg, #0B4A2E 0%, #06301E 50%, #031A10 100%);
+}
+.spx-theme-dib .spx-hero__art { background: radial-gradient(circle at 70% 35%, rgba(216, 240, 65, .35), transparent 40%), linear-gradient(150deg, #0E5A37, #04200F) !important; }
+.spx-theme-dib .spx-hero__shade { background: linear-gradient(180deg, rgba(3, 26, 16, .55) 0%, rgba(3, 26, 16, .35) 30%, rgba(3, 26, 16, .82) 58%, rgba(3, 26, 16, .97) 100%), linear-gradient(90deg, rgba(3, 26, 16, .85), rgba(3, 26, 16, .2) 65%) !important; }
+.spx-theme-dib .spx-status, .spx-theme-dib .spx-chip, .spx-theme-dib .spx-org { background: rgba(5, 38, 26, .6); border-color: rgba(214, 236, 180, .22); }
+.spx-theme-dib .spx-status--live { background: rgba(201, 163, 91, .95); color: #05261A; }
+.spx-theme-dib .spx-btn--primary { color: #05261A; box-shadow: 0 14px 36px rgba(201, 163, 91, .35), inset 0 1px 0 rgba(255, 255, 255, .35); }
+.spx-theme-dib .spx-btn--ghost:hover { border-color: rgba(216, 240, 65, .5); }
+.spx-theme-dib .spx-stats { background: rgba(5, 38, 26, .8); }
+.spx-theme-dib .spx-panel { background: linear-gradient(170deg, rgba(14, 74, 46, .55), rgba(5, 38, 26, .82)); border-color: rgba(214, 236, 180, .16); }
+.spx-theme-dib .spx-dock { background: rgba(5, 38, 26, .9); border-color: rgba(214, 236, 180, .18); }
+.spx-theme-dib .spx-dock__pill { box-shadow: 0 10px 26px rgba(201, 163, 91, .45); }
+.spx-root.spx-theme-dib .spx-bar { background: rgba(5, 38, 26, .86) !important; border-color: rgba(201, 163, 91, .22) !important; }
+.spx-root.spx-theme-dib .spx-bar input:focus { box-shadow: 0 0 0 4px rgba(201, 163, 91, .2) !important; }
+
+.spx-theme-dib [class*="bg-[#0A0A0A]"], .spx-theme-dib [class*="bg-[#0a0a0a]"], .spx-theme-dib [class*="bg-[#0d0d10]"],
+.spx-theme-dib [class*="bg-[#111111]"], .spx-theme-dib [class*="bg-[#111113]"], .spx-theme-dib [class*="bg-[#111114]"],
+.spx-theme-dib [class*="bg-[#050505]"] { background-color: rgba(5, 38, 26, .8) !important; }
+.spx-theme-dib [class*="bg-[#18181b]"], .spx-theme-dib [class*="bg-[#1A1A1A]"], .spx-theme-dib [class*="bg-[#1a1a1a]"],
+.spx-theme-dib [class*="bg-[#1B1B1E]"], .spx-theme-dib [class*="bg-[#161616]"], .spx-theme-dib [class*="bg-surface-dark"],
+.spx-theme-dib [class*="bg-surface-panel"], .spx-theme-dib [class*="bg-surface-ground"], .spx-theme-dib [class*="bg-card-dark"] { background-color: rgba(14, 74, 46, .5) !important; }
+.spx-theme-dib [class*="bg-gradient-to-"][class*="from-[#111113]"], .spx-theme-dib [class*="from-[#0A0A0A]"] { --tw-gradient-from: rgba(5, 38, 26, .96) var(--tw-gradient-from-position) !important; }
+.spx-theme-dib [class*="border-white/5"], .spx-theme-dib [class*="border-white/10"] { border-color: rgba(214, 236, 180, .12) !important; }
+.spx-theme-dib [class*="rounded-2xl"][class*="border"]:hover, .spx-theme-dib [class*="rounded-3xl"][class*="border"]:hover { border-color: rgba(201, 163, 91, .45) !important; }
+.spx-theme-dib [class*="text-[#4D78FF]"], .spx-theme-dib [class*="text-brand"] { color: #D8F041 !important; }
+.spx-theme-dib [class*="bg-[#4D78FF]"], .spx-theme-dib [class*="bg-brand"] { background-color: #C9A35B !important; }
+.spx-theme-dib [class*="border-[#4D78FF]"] { border-color: rgba(201, 163, 91, .55) !important; }
+.spx-theme-dib [class*="from-[#4D78FF]"] { --tw-gradient-from: #E2C27F var(--tw-gradient-from-position) !important; }
+.spx-theme-dib [class*="text-[#E65C31]"], .spx-theme-dib [class*="text-[#E55C30]"] { color: #E2C27F !important; }
+.spx-theme-dib [class*="bg-[#E65C31]"], .spx-theme-dib [class*="bg-[#E55C30]"] { background-color: #C9A35B !important; }
+.spx-theme-dib table thead { background: rgba(8, 48, 30, .92) !important; }
+.spx-theme-dib table thead th:last-child { color: #E2C27F !important; }
+.spx-theme-dib table tbody tr:hover { background: rgba(216, 240, 65, .06) !important; }
+.spx-theme-dib table tbody tr:nth-child(-n+3) { background: linear-gradient(90deg, rgba(201, 163, 91, .12), transparent 60%); }
+.spx-theme-dib .spx-hero__title { color: #E2C27F; }

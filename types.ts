@@ -58,7 +58,7 @@ export enum SponsorTier {
   TITLE = 'TITLE'
 }
 
-export type BroadcastTheme = 'matchup' | 'fip' | 'light' | 'pinktober' | 'sofcom';
+export type BroadcastTheme = 'matchup' | 'fip' | 'light' | 'pinktober' | 'sofcom' | 'dib';
 export type NameDisplayMode = 'players' | 'team';
 
 export interface Sponsor {
@@ -135,6 +135,7 @@ export interface Team {
   groupId?: string; 
   categoryId?: string; // Track which category this team belongs to
   categoryName?: string;
+  logoUrl?: string; // team crest, shown before the team name on broadcast screens
   category?: string;
   // Stats
   matchesPlayed?: number;
@@ -370,6 +371,7 @@ export interface Tournament {
   sport?: string;
   organizer?: string;
   organizerLogo?: string; // New field for brand logo
+  broadcastLogo?: string; // wide sponsor wordmark for the broadcast header (falls back to organizerLogo)
   prizeMoney: number;
   refereePasscode: string;
   courts: string[]; 

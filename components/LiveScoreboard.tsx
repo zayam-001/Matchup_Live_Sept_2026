@@ -317,7 +317,7 @@ export const LiveScoreboard: React.FC<{ initialTournamentId?: string, initialCat
   }
   
   return (
-    <div className={`spx-root relative min-h-screen ${activeTournament?.broadcastTheme === 'pinktober' ? 'spx-theme-pinktober' : ''} ${(selectedFutsal as any)?.broadcastTheme === 'crimson' ? 'spx-theme-crimson' : ''}`}>
+    <div className={`spx-root relative min-h-screen ${activeTournament?.broadcastTheme === 'pinktober' ? 'spx-theme-pinktober' : ''} ${activeTournament?.broadcastTheme === 'dib' ? 'spx-theme-dib' : ''} ${(selectedFutsal as any)?.broadcastTheme === 'crimson' ? 'spx-theme-crimson' : ''}`}>
       {/* Sticky Search & Filter Bar */}
       <div className="spx-bar sticky top-[72px] md:top-[88px] z-40 bg-[#0d0d10]/95 backdrop-blur-2xl border-b border-white/10 py-3.5 px-4 md:px-8 mb-4 shadow-xl transition-all">
           <div className="max-w-7xl mx-auto space-y-2.5">
@@ -1743,7 +1743,7 @@ const FIP_COLS_POINTS = 'minmax(0,1fr) 17cqw';
 
 interface BroadcastPalette {
     pageBg: string;
-    decor: false | 'fip' | 'ribbon' | 'sofcom'; // background decoration set
+    decor: false | 'fip' | 'ribbon' | 'sofcom' | 'dib'; // background decoration set
     pageText: string;
     pageMuted: string;
     chipBg: string;
@@ -1754,6 +1754,7 @@ interface BroadcastPalette {
     cardAccent?: string; // left accent bar
     cardTopAccent?: string; // thin stripe across the top of each card
     titleAccent?: string; // short bar under the tournament title
+    titleColor?: string; // tournament title colour (defaults to pageText)
     headBg: string;
     headText: string;
     bodyBg: string;
@@ -1933,6 +1934,47 @@ const BROADCAST_THEMES: Record<BroadcastTheme, BroadcastPalette> = {
         stripBorder: 'rgba(232,86,36,0.4)',
         tickerLabelBg: '#E85624',
         tickerText: '#111111',
+    },
+    // DIB (The Padel League): the event poster's deep court green with a
+    // lime ball-glow, gold accents and white score cards.
+    dib: {
+        pageBg: [
+            'radial-gradient(ellipse 38% 34% at 50% 46%, rgba(200,240,60,0.20) 0%, rgba(200,240,60,0.06) 45%, transparent 72%)',
+            'radial-gradient(ellipse 70% 55% at 100% 0%, rgba(40,150,85,0.40) 0%, transparent 70%)',
+            'radial-gradient(ellipse 60% 50% at 0% 100%, rgba(2,20,12,0.9) 0%, transparent 70%)',
+            'linear-gradient(170deg, #0D5233 0%, #073A24 45%, #03200F 100%)',
+        ].join(', '),
+        decor: 'dib',
+        pageText: '#ffffff',
+        pageMuted: 'rgba(226,240,226,0.72)',
+        chipBg: 'rgba(255,255,255,0.08)',
+        chipBorder: 'rgba(214,180,110,0.35)',
+        cardBorder: '1px solid rgba(214,180,110,0.30)',
+        cardShadow: '0 1.6cqh 4.5cqh rgba(0,18,8,0.55), 0 0 3cqh rgba(200,240,60,0.08)',
+        cardTopAccent: 'linear-gradient(90deg, #A8833E 0%, #E2C27F 35%, #C9A35B 65%, #A8833E 100%)',
+        titleAccent: 'linear-gradient(90deg, transparent, #C9A35B 25%, #E2C27F 60%, transparent)',
+        titleColor: '#E2C27F',
+        headBg: '#073A24',
+        headText: 'rgba(226,194,127,0.95)',
+        bodyBg: '#ffffff',
+        divider: 'rgba(7,58,36,0.12)',
+        nameText: '#06301E',
+        setText: '#06301E',
+        setCurrent: '#1E9E4F',
+        scoreBg: 'linear-gradient(180deg, #0F5C38 0%, #073A24 100%)',
+        scoreText: '#D8F041',
+        serveDot: '#B8E62E',
+        footBg: '#05281A',
+        footText: 'rgba(255,255,255,0.82)',
+        statusBg: 'rgba(255,255,255,0.08)',
+        roundBg: '#C9A35B',
+        roundText: '#05261A',
+        flashBg: 'rgba(5,38,26,0.93)',
+        flashText: '#ffffff',
+        stripBg: '#ffffff',
+        stripBorder: 'rgba(201,163,91,0.4)',
+        tickerLabelBg: '#C9A35B',
+        tickerText: '#05261A',
     },
     // Light: for bright venues and daytime screens.
     light: {
@@ -2202,17 +2244,47 @@ const BroadcastMode = ({ tournament, onClose }: { tournament: Tournament, onClos
                 </>
             )}
 
+            {theme.decor === 'dib' && (
+                <>
+                    {/* DIB decoration, purely visual: the poster's white court
+                        baseline running across the floor, a soft lime glow like
+                        the lit ball, and a gold underline swoosh. */}
+                    <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="dibLine" x1="0" x2="1" y1="0" y2="0">
+                                <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
+                                <stop offset="0.25" stopColor="#ffffff" stopOpacity="0.22" />
+                                <stop offset="0.75" stopColor="#ffffff" stopOpacity="0.22" />
+                                <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+                            </linearGradient>
+                            <linearGradient id="dibGold" x1="0" x2="1" y1="0" y2="0">
+                                <stop offset="0" stopColor="#C9A35B" stopOpacity="0" />
+                                <stop offset="0.5" stopColor="#E2C27F" stopOpacity="0.55" />
+                                <stop offset="1" stopColor="#C9A35B" stopOpacity="0" />
+                            </linearGradient>
+                        </defs>
+                        <path d="M-40 820 L 1640 690" stroke="url(#dibLine)" strokeWidth="6" fill="none" />
+                        <path d="M-40 160 C 300 120, 520 70, 760 100" stroke="url(#dibGold)" strokeWidth="3" fill="none" />
+                    </svg>
+                    <div
+                        className="absolute inset-0 pointer-events-none"
+                        style={{ background: 'radial-gradient(circle at 92% 88%, rgba(200,240,60,0.14) 0 8vh, transparent 22vh)' }}
+                    />
+                </>
+            )}
+
             {/* Header: Matchup logo | brand logo · tournament title · live count, pages, close.
                 On phones the logos and buttons sit on top and the full title wraps underneath. */}
-            <header className="relative z-10 shrink-0 grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-x-4 gap-y-2 min-h-[max(10vh,56px)]">
+            <header className="relative z-10 shrink-0 grid grid-cols-[1fr_auto] md:grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 min-h-[max(10vh,56px)]">
                 <div className="order-1 flex items-center h-full min-w-0 gap-[10px] md:gap-[1.2vw]">
                     <Logo size={84} variant="white" color={theme.logoColor} className="shrink-0 !w-[46px] md:!w-[clamp(48px,8vh,84px)] !h-auto aspect-[800/586]" />
                     <span className="shrink-0 font-bold italic uppercase leading-none tracking-tight text-[18px] md:text-[clamp(20px,3.6vh,40px)]" style={{ color: theme.pageText }}>Matchup</span>
-                    {tournament.organizerLogo && (
+                    {/* broadcastLogo: a wide sponsor wordmark for the big screen, when the organiser avatar isn't one. */}
+                    {(tournament.broadcastLogo || tournament.organizerLogo) && (
                         <>
                             <span className="w-px h-[clamp(28px,5.5vh,64px)] shrink-0" style={{ background: theme.pageMuted }} />
                             <img
-                                src={tournament.organizerLogo}
+                                src={tournament.broadcastLogo || tournament.organizerLogo}
                                 alt={tournament.organizer || 'Organiser'}
                                 className="h-[40px] md:h-[clamp(36px,7vh,80px)] w-auto max-w-[120px] md:max-w-[16vw] object-contain rounded-[0.6vh]"
                             />
@@ -2222,7 +2294,7 @@ const BroadcastMode = ({ tournament, onClose }: { tournament: Tournament, onClos
                 <div className="order-3 col-span-2 md:order-2 md:col-span-1 text-center min-w-0">
                     {/* Italic (slanted) text overhangs its box: the padding keeps
                         the last glyph from being clipped by truncate's overflow. */}
-                    <div className={`italic font-bold uppercase tracking-tight md:whitespace-nowrap md:truncate leading-[1.1] px-[0.2em] text-[28px] md:text-[clamp(22px,5.4vh,72px)] ${theme.decor ? 'drop-shadow-[0_3px_10px_rgba(0,0,0,0.35)]' : ''}`}>
+                    <div className={`italic font-bold uppercase tracking-tight md:whitespace-nowrap md:truncate leading-[1.1] px-[0.2em] text-[28px] md:text-[clamp(22px,5.4vh,72px)] ${theme.decor ? 'drop-shadow-[0_3px_10px_rgba(0,0,0,0.35)]' : ''}`} style={theme.titleColor ? { color: theme.titleColor } : undefined}>
                         {tournament.name}
                         {showYear && (
                             <>
@@ -2572,7 +2644,7 @@ const BroadcastMatchCard = ({ match: initialMatch, tournament, theme }: { match:
                     <span className="pl-[3cqw] inline-flex items-center whitespace-nowrap font-black" style={{ fontSize: 'min(11cqh, 4.4cqw)', letterSpacing: '0.08em', gap: '1.6cqw', animation: momentLabel ? 'pulse 1.6s ease-in-out infinite' : undefined }}>
                         {momentLabel || <>{rest!.label} <span className="tabular-nums">{restClock(rest!.secondsLeft)}</span></>}
                     </span>
-                ) : <span className="pl-[3cqw]">Players</span>}
+                ) : <span className="pl-[3cqw]">{tournament.nameDisplay === 'team' ? 'Teams' : 'Players'}</span>}
                 {!isPointsMatch && <span className="text-center">S1</span>}
                 {!isPointsMatch && <span className="text-center">S2</span>}
                 {!isPointsMatch && <span className="text-center">S3</span>}
@@ -2584,6 +2656,7 @@ const BroadcastMatchCard = ({ match: initialMatch, tournament, theme }: { match:
                     theme={theme}
                     players={playersOf(t1)}
                     fallback={teamLabel(t1, match.team1Name)}
+                    logo={t1?.logoUrl}
                     sets={setCells(1)}
                     points={isPointsMatch ? pointsTotal(1) : finished ? '' : points(score.p1Points)}
                     servingIdx={servingSlot && servingSlot[0] === 1 ? servingSlot[1] : null}
@@ -2594,6 +2667,7 @@ const BroadcastMatchCard = ({ match: initialMatch, tournament, theme }: { match:
                     theme={theme}
                     players={playersOf(t2)}
                     fallback={teamLabel(t2, match.team2Name)}
+                    logo={t2?.logoUrl}
                     sets={setCells(2)}
                     points={isPointsMatch ? pointsTotal(2) : finished ? '' : points(score.p2Points)}
                     servingIdx={servingSlot && servingSlot[0] === 2 ? servingSlot[1] : null}
@@ -2654,10 +2728,11 @@ const BroadcastMatchCard = ({ match: initialMatch, tournament, theme }: { match:
     );
 };
 
-const BroadcastTeamRow = ({ theme, players, fallback, sets, points, servingIdx, isWinner }: {
+const BroadcastTeamRow = ({ theme, players, fallback, logo, sets, points, servingIdx, isWinner }: {
     theme: BroadcastPalette;
     players: { name: string; country?: string }[];
     fallback: string;
+    logo?: string; // team crest before the team name
     sets: { value: string; state: string }[];
     points: string;
     servingIdx: number | null;
@@ -2684,6 +2759,7 @@ const BroadcastTeamRow = ({ theme, players, fallback, sets, points, servingIdx, 
                     </div>
                 )) : (
                     <div className="flex items-center min-w-0" style={{ gap: '1.2cqw' }}>
+                        {logo && <img src={logo} alt="" className="shrink-0 object-contain" style={{ height: 'min(30cqh, 11cqw)', width: 'min(30cqh, 11cqw)', filter: 'drop-shadow(0 0.4cqh 0.6cqh rgba(0,0,0,0.25))' }} />}
                         <span className="line-clamp-2 font-bold uppercase leading-[0.95]" style={nameStyle}>{fallback}</span>
                         {servingIdx !== null && serveDot}
                         {isWinner && trophy}
