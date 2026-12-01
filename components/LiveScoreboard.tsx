@@ -2278,7 +2278,10 @@ const BroadcastMode = ({ tournament, onClose }: { tournament: Tournament, onClos
             <header className="relative z-10 shrink-0 grid grid-cols-[1fr_auto] md:grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 min-h-[max(10vh,56px)]">
                 <div className="order-1 flex items-center h-full min-w-0 gap-[10px] md:gap-[1.2vw]">
                     <Logo size={84} variant="white" color={theme.logoColor} className="shrink-0 !w-[46px] md:!w-[clamp(48px,8vh,84px)] !h-auto aspect-[800/586]" />
-                    <span className="shrink-0 font-bold italic uppercase leading-none tracking-tight text-[18px] md:text-[clamp(20px,3.6vh,40px)]" style={{ color: theme.pageText }}>Matchup</span>
+                    {/* The DIB screen shows the Matchup mark alone next to the sponsor wordmark. */}
+                    {theme.decor !== 'dib' && (
+                        <span className="shrink-0 font-bold italic uppercase leading-none tracking-tight text-[18px] md:text-[clamp(20px,3.6vh,40px)]" style={{ color: theme.pageText }}>Matchup</span>
+                    )}
                     {/* broadcastLogo: a wide sponsor wordmark for the big screen, when the organiser avatar isn't one. */}
                     {(tournament.broadcastLogo || tournament.organizerLogo) && (
                         <>
