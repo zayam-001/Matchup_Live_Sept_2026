@@ -43,6 +43,8 @@ export const CourtPlay: React.FC<{ courtId: string }> = ({ courtId }) => {
     ]);
     const [bookingMins, setBookingMins] = useState(60);
     const [goldenPoint, setGoldenPoint] = useState(true);
+    const [gamesPerSet, setGamesPerSet] = useState(6);
+    const [setsToPlay, setSetsToPlay] = useState(3);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
 
@@ -68,7 +70,7 @@ export const CourtPlay: React.FC<{ courtId: string }> = ({ courtId }) => {
         if (problem) { setError(problem); return; }
         setBusy(true);
         try {
-            const res = await createSession({ court, players, goldenPoint, bookingMins });
+            const res = await createSession({ court, players, goldenPoint, bookingMins, gamesPerSet, setsToPlay });
             setMine(res);
         } catch (e: any) {
             setError(e?.code === 'permission-denied' ? "Couldn't start: this court isn't set up for Quick Play yet. Ask the venue staff." : e?.message || "Couldn't start the session. Check your connection and try again.");
@@ -124,6 +126,17 @@ export const CourtPlay: React.FC<{ courtId: string }> = ({ courtId }) => {
                             <button type="button" className={`adm-chip ${goldenPoint ? 'is-on' : ''}`} onClick={() => setGoldenPoint(true)}>Golden point</button>
                             <button type="button" className={`adm-chip ${!goldenPoint ? 'is-on' : ''}`} onClick={() => setGoldenPoint(false)}>Advantage</button>
                         </div>
+                        <h2>A set is won at</h2>
+                        <div className="vq-chips">
+                            {[4, 6, 9].map(n => <button type="button" key={n} className={`adm-chip ${gamesPerSet === n ? 'is-on' : ''}`} onClick={() => setGamesPerSet(n)}>{n} games</button>)}
+                            <Stepper value={gamesPerSet} min={1} max={12} onChange={setGamesPerSet} label="Games to win a set" />
+                        </div>
+                        <h2>Sets to play</h2>
+                        <div className="vq-chips">
+                            {[1, 3, 5].map(n => <button type="button" key={n} className={`adm-chip ${setsToPlay === n ? 'is-on' : ''}`} onClick={() => setSetsToPlay(n)}>{n} set{n === 1 ? '' : 's'}</button>)}
+                            <Stepper value={setsToPlay} min={1} max={9} onChange={setSetsToPlay} label="Sets to play" />
+                        </div>
+                        <p>Tie-break at {gamesPerSet}-{gamesPerSet}. You can always play more sets or finish early on the scorer.</p>
                     </section>
 
                     {error && <p className="vq-err" role="alert">{error}</p>}
@@ -160,3 +173,12 @@ const RefereeHandoff: React.FC<{ session: CourtSession; joinKey: string; venue: 
 };
 
 export default CourtPlay;
+
+/** − value + for a small number, next to the common choices. */
+const Stepper: React.FC<{ value: number; min: number; max: number; onChange: (n: number) => void; label: string }> = ({ value, min, max, onChange, label }) => (
+    <span className="vq-step" role="group" aria-label={label}>
+        <button type="button" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={`Fewer: ${label}`}>−</button>
+        <b>{value}</b>
+        <button type="button" onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={`More: ${label}`}>+</button>
+    </span>
+);

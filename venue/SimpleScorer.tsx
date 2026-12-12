@@ -66,13 +66,17 @@ export interface SimpleScorerProps {
     onFinish: (winner: 1 | 2, score: ScoreState) => Promise<void> | void;
     /** Leave the game without a result. */
     onStop: () => void;
+    /** Games that win a set (6) and sets planned (3). */
+    gamesPerSet?: number;
+    setsToPlay?: number;
     /** Label for the top-left button ("Stop" by default). */
     stopLabel?: string;
 }
 
-export const SimpleScorer: React.FC<SimpleScorerProps> = ({ title, nameA, nameB, playersA, playersB, score: remote, goldenPoint, onChange, onFinish, onStop, stopLabel = 'Stop' }) => {
+export const SimpleScorer: React.FC<SimpleScorerProps> = ({ title, nameA, nameB, playersA, playersB, score: remote, goldenPoint, onChange, onFinish, onStop, stopLabel = 'Stop', gamesPerSet = 6, setsToPlay = 3 }) => {
+    const rules = { gamesPerSet, setsToPlay };
     useWakeLock();
-    const [score, setScore] = useState<ScoreState>(() => ({ ...freshScore(goldenPoint), ...remote, goldenPoint }));
+    const [score, setScore] = useState<ScoreState>(() => ({ ...freshScore(goldenPoint, rules), ...remote, goldenPoint, ...rules }));
     // Serve: who served the first game (team + player) and which partner starts for the other team.
     // Kept on the score so a second device and the court screen see the same thing.
     const [serve, setServe] = useState<Serve | null>(() => readServe(remote));
@@ -84,14 +88,14 @@ export const SimpleScorer: React.FC<SimpleScorerProps> = ({ title, nameA, nameB,
     // Another device scoring the same game: take its score when this phone has been idle for a moment.
     useEffect(() => {
         if (Date.now() - lastLocal.current < 2500) return;
-        if ((remote?.history?.length || 0) !== (score.history?.length || 0)) setScore({ ...freshScore(goldenPoint), ...remote, goldenPoint });
+        if ((remote?.history?.length || 0) !== (score.history?.length || 0)) setScore({ ...freshScore(goldenPoint, rules), ...remote, goldenPoint, ...rules });
         const rs = readServe(remote);
         if (rs && JSON.stringify(rs) !== JSON.stringify(serve)) setServe(rs);
     }, [remote]);
 
     const commit = (next: ScoreState, srv: Serve | null = serve) => {
         lastLocal.current = Date.now();
-        const s = { ...next, goldenPoint, ...(srv ? { serve: srv, server: serverName(next, srv, playersA, playersB) } : {}) } as ScoreState;
+        const s = { ...next, goldenPoint, ...rules, ...(srv ? { serve: srv, server: serverName(next, srv, playersA, playersB) } : {}) } as ScoreState;
         setScore(s);
         onChange(s);
     };
@@ -119,7 +123,7 @@ export const SimpleScorer: React.FC<SimpleScorerProps> = ({ title, nameA, nameB,
 
     const reset = async () => {
         if (!(await confirmDialog({ title: 'Reset this game to 0-0?', body: 'Every point in this game is cleared.', confirmLabel: 'Reset to 0-0', danger: true }))) return;
-        commit(freshScore(goldenPoint));
+        commit(freshScore(goldenPoint, rules));
     };
 
     // End the set at its current games and start the next one (e.g. playing short sets).
@@ -219,10 +223,10 @@ export const SimpleScorer: React.FC<SimpleScorerProps> = ({ title, nameA, nameB,
             {/* Middle: which set, its game score, and starting the next set */}
             <div className="shrink-0 rounded-2xl bg-white/[0.04] border border-white/10 pl-4 pr-1.5 py-1.5 min-h-[50px] flex items-center justify-between gap-3">
                 <div className="min-w-0 leading-tight">
-                    <div className="text-[15px] font-extrabold tabular-nums">{tiebreak ? 'Tie-break' : `Set ${sets.length || 1}`} <span className="text-white/60 font-bold">· games {games[0]}-{games[1]}</span></div>
+                    <div className="text-[15px] font-extrabold tabular-nums">{tiebreak ? 'Tie-break' : `Set ${sets.length || 1} of ${Math.max(setsToPlay, sets.length || 1)}`} <span className="text-white/60 font-bold">· games {games[0]}-{games[1]}</span></div>
                     {deuce
                         ? <div className="text-[12px] font-extrabold uppercase tracking-wide text-[#FFC24D]">{goldenPoint ? 'Golden point: next point wins' : 'Deuce'}</div>
-                        : <div className="text-[12px] font-semibold text-white/45 truncate">{sets.length > 1 ? `Earlier sets: ${sets.slice(0, -1).map(([a, b]) => `${a}-${b}`).join('  ')}` : 'First to 6 games wins the set'}</div>}
+                        : <div className="text-[12px] font-semibold text-white/45 truncate">{sets.length > 1 ? `Earlier sets: ${sets.slice(0, -1).map(([a, b]) => `${a}-${b}`).join('  ')}` : `First to ${gamesPerSet} games wins the set`}</div>}
                 </div>
                 <button type="button" onClick={newSet} disabled={setDone || games[0] + games[1] === 0}
                     className="shrink-0 h-10 px-3.5 rounded-xl bg-white/[0.08] border border-white/15 inline-flex items-center gap-1.5 text-[14px] font-extrabold disabled:opacity-30">
@@ -268,8 +272,17 @@ export const SimpleScorer: React.FC<SimpleScorerProps> = ({ title, nameA, nameB,
                     <h2 className="text-[24px] font-extrabold text-center mt-2 leading-tight">{setWinner === 1 ? nameA : nameB}<br />win the set</h2>
                     <p className="text-center text-[34px] font-black tabular-nums mt-1">{score.p1SetScores?.at(-1)} - {score.p2SetScores?.at(-1)}</p>
                     <div className="grid gap-2.5 mt-4">
-                        <BigBtn primary onClick={() => finish(leader || setWinner!)} disabled={saving}><Check size={22} strokeWidth={3} /> Finish game</BigBtn>
-                        <BigBtn onClick={() => commit(startNewSet(score, 'normal'))}><Plus size={22} /> Play another set</BigBtn>
+                        {(score.p1SetScores?.length || 0) >= setsToPlay ? (
+                            <>
+                                <BigBtn primary onClick={() => finish(leader || setWinner!)} disabled={saving}><Check size={22} strokeWidth={3} /> Finish game</BigBtn>
+                                <BigBtn onClick={() => commit(startNewSet(score, 'normal'))}><Plus size={22} /> Play another set</BigBtn>
+                            </>
+                        ) : (
+                            <>
+                                <BigBtn primary onClick={() => commit(startNewSet(score, 'normal'))}><Plus size={22} /> Start set {(score.p1SetScores?.length || 0) + 1} of {setsToPlay}</BigBtn>
+                                <BigBtn onClick={() => finish(leader || setWinner!)} disabled={saving}><Check size={22} strokeWidth={3} /> Finish game now</BigBtn>
+                            </>
+                        )}
                         <BigBtn onClick={undo}><Undo2 size={22} /> Undo last point</BigBtn>
                     </div>
                 </Sheet>

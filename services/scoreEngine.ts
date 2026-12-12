@@ -34,7 +34,14 @@ export const getEffectiveEvents = (history: string[]): string[] => {
   return validIndices.map(i => history[i]);
 };
 
-export const recomputeScore = (history: string[] = []): ScoreState => {
+/** Rules carried from score to score (set on Quick Play scores; tournaments use the defaults). */
+const rulesOf = (s?: Partial<ScoreState>) => ({
+  ...(s?.gamesPerSet ? { gamesPerSet: s.gamesPerSet } : {}),
+  ...(s?.setsToPlay ? { setsToPlay: s.setsToPlay } : {}),
+});
+
+export const recomputeScore = (history: string[] = [], rules?: Partial<ScoreState>): ScoreState => {
+  const N = Math.max(1, rules?.gamesPerSet || 6);
   const state: ScoreState = {
     p1Points: '0',
     p2Points: '0',
@@ -47,6 +54,7 @@ export const recomputeScore = (history: string[] = []): ScoreState => {
     currentSet: 1,
     isTiebreak: false,
     history: history, // Preserve the full history array
+    ...rulesOf(rules),
   };
   
   // Custom properties used during generation
@@ -171,12 +179,12 @@ export const recomputeScore = (history: string[] = []): ScoreState => {
         state[pGames]++;
 
         // Check if won set
-        if ((state[pGames] === 6 && state[oGames] <= 4) || state[pGames] === 7) {
+        if (state[pGames] >= N && state[pGames] - state[oGames] >= 2) {
           state.p1SetScores.push(state.p1Games);
           state.p2SetScores.push(state.p2Games);
           state[pSets]++;
           isSetCompleted = true;
-        } else if (state[pGames] === 6 && state[oGames] === 6) {
+        } else if (state[pGames] === N && state[oGames] === N) {
           state.isTiebreak = true;
           state.p1Points = '0';
           state.p2Points = '0';
@@ -188,12 +196,12 @@ export const recomputeScore = (history: string[] = []): ScoreState => {
       state.p2Points = '0';
       state[pGames]++;
 
-      if ((state[pGames] === 6 && state[oGames] <= 4) || state[pGames] === 7) {
+      if (state[pGames] >= N && state[pGames] - state[oGames] >= 2) {
           state.p1SetScores.push(state.p1Games);
           state.p2SetScores.push(state.p2Games);
           state[pSets]++;
           isSetCompleted = true;
-      } else if (state[pGames] === 6 && state[oGames] === 6) {
+      } else if (state[pGames] === N && state[oGames] === N) {
           state.isTiebreak = true;
           state.p1Points = '0';
           state.p2Points = '0';
@@ -220,26 +228,26 @@ export const addPoint = (currentScore: ScoreState, team: 1 | 2, playerIdx?: 1 | 
       eventStr += `|${eventTag}`;
   }
   history.push(eventStr);
-  return recomputeScore(history);
+  return recomputeScore(history, currentScore);
 };
 
 export const removePoint = (currentScore: ScoreState, team: 1 | 2): ScoreState => {
   const history = [...(currentScore.history || [])];
   const ts = Date.now();
   history.push(`REMOVE|T${team}|${ts}`);
-  return recomputeScore(history);
+  return recomputeScore(history, currentScore);
 };
 
 export const undoLastEvent = (currentScore: ScoreState): ScoreState => {
   const history = [...(currentScore.history || [])];
   const ts = Date.now();
   history.push(`UNDO|${ts}`);
-  return recomputeScore(history);
+  return recomputeScore(history, currentScore);
 };
 
 /** Close the current set at its game score, without playing it to 6. */
 export const endSetEarly = (currentScore: ScoreState): ScoreState =>
-  recomputeScore([...(currentScore.history || []), `END_SET|${Date.now()}`]);
+  recomputeScore([...(currentScore.history || []), `END_SET|${Date.now()}`], currentScore);
 
 export const startNewSet = (currentScore: ScoreState, mode: 'normal' | 'super_tiebreaker'): ScoreState => {
   const history = [...(currentScore.history || [])];
@@ -249,6 +257,6 @@ export const startNewSet = (currentScore: ScoreState, mode: 'normal' | 'super_ti
   } else {
      history.push(`START_SET_NORMAL|${ts}`);
   }
-  return recomputeScore(history);
+  return recomputeScore(history, currentScore);
 };
 

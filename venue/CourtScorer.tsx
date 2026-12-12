@@ -116,7 +116,7 @@ const Lineup: React.FC<{ s: CourtSession; venue: Venue | null }> = ({ s, venue }
     const startGame = async () => {
         if (!lineup || d1 === d2) return;
         setBusy(true);
-        try { await saveScore(s.id, { t1: d1, t2: d2, score: freshScore(s.goldenPoint), startedAt: Date.now() }); }
+        try { await saveScore(s.id, { t1: d1, t2: d2, score: freshScore(s.goldenPoint, s), startedAt: Date.now() }); }
         catch { toast.error("Couldn't start the game", 'Check your connection and try again.'); setBusy(false); }
     };
 
@@ -230,7 +230,7 @@ const Scoring: React.FC<{ s: CourtSession }> = ({ s }) => {
             playersA={s.teams[cur.t1].players.map(i => shortName(s, i))}
             playersB={s.teams[cur.t2].players.map(i => shortName(s, i))}
             score={cur.score}
-            goldenPoint={s.goldenPoint}
+            goldenPoint={s.goldenPoint} gamesPerSet={s.gamesPerSet} setsToPlay={s.setsToPlay}
             onChange={onUpdate}
             onFinish={onEnd}
             onStop={abandon}

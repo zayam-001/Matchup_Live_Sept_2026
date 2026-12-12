@@ -1740,6 +1740,8 @@ export const FIP_FONT = "'Barlow Condensed', 'Barlow', 'Inter', sans-serif";
 const FIP_COLS = 'minmax(0,1fr) repeat(3, 8.5cqw) 17cqw';
 // Americano formats are a single running points total: no set columns.
 const FIP_COLS_POINTS = 'minmax(0,1fr) 17cqw';
+/** Grid with n set columns: 3 at the usual width; more sets share about the same room. */
+const fipCols = (n: number) => n <= 3 ? FIP_COLS : `minmax(0,1fr) repeat(${n}, ${Math.max(5, 25.5 / n).toFixed(2)}cqw) 17cqw`;
 
 export interface BroadcastPalette {
     pageBg: string;
@@ -2631,8 +2633,10 @@ export const BroadcastMatchCard = ({ match: initialMatch, tournament, theme, liv
     const isPointsMatch = isPointsScoredFormat(getActiveFormat(tournament, match.categoryId));
     const pointsTotal = (side: 1 | 2) => String((side === 1 ? score.p1Games : score.p2Games) ?? 0);
 
-    // S1-S3: finished sets, then the set in progress, then dashes.
-    const setCells = (side: 1 | 2) => isPointsMatch ? [] : [0, 1, 2].map(i => {
+    // S1..Sn: finished sets, then the set in progress, then dashes. Three columns unless the
+    // match plans more sets (Quick Play) or has already played more.
+    const setCount = Math.max(score.setsToPlay || 3, doneSets + (setInProgress ? 1 : 0));
+    const setCells = (side: 1 | 2) => isPointsMatch ? [] : Array.from({ length: setCount }, (_, i) => {
         if (i < doneSets) {
             const mine = side === 1 ? p1SetScores[i] : p2SetScores[i];
             const theirs = side === 1 ? p2SetScores[i] : p1SetScores[i];
@@ -2687,16 +2691,14 @@ export const BroadcastMatchCard = ({ match: initialMatch, tournament, theme, liv
             )}
             <div
                 className="grid items-center shrink-0 font-bold uppercase tracking-wider"
-                style={{ gridTemplateColumns: isPointsMatch ? FIP_COLS_POINTS : FIP_COLS, height: momentLook ? '17cqh' : '11cqh', fontSize: 'min(6.4cqh, 2.6cqw)', background: momentLook?.bg || theme.headBg, color: momentLook?.fg || theme.headText, transition: 'background 0.3s, height 0.3s' }}
+                style={{ gridTemplateColumns: isPointsMatch ? FIP_COLS_POINTS : fipCols(setCount), height: momentLook ? '17cqh' : '11cqh', fontSize: 'min(6.4cqh, 2.6cqw)', background: momentLook?.bg || theme.headBg, color: momentLook?.fg || theme.headText, transition: 'background 0.3s, height 0.3s' }}
             >
                 {momentLook ? (
                     <span className="pl-[3cqw] inline-flex items-center whitespace-nowrap font-black" style={{ fontSize: 'min(11cqh, 4.4cqw)', letterSpacing: '0.08em', gap: '1.6cqw', animation: momentLabel ? 'pulse 1.6s ease-in-out infinite' : undefined }}>
                         {momentLabel || <>{rest!.label} <span className="tabular-nums">{restClock(rest!.secondsLeft)}</span></>}
                     </span>
                 ) : <span className="pl-[3cqw]">{tournament.nameDisplay === 'team' ? 'Teams' : 'Players'}</span>}
-                {!isPointsMatch && <span className="text-center">S1</span>}
-                {!isPointsMatch && <span className="text-center">S2</span>}
-                {!isPointsMatch && <span className="text-center">S3</span>}
+                {!isPointsMatch && Array.from({ length: setCount }, (_, i) => <span key={i} className="text-center">S{i + 1}</span>)}
                 <span className="text-center pr-[1.6cqw]">{isPointsMatch ? 'Points' : 'Score'}</span>
             </div>
 
@@ -2797,7 +2799,7 @@ const BroadcastTeamRow = ({ theme, players, fallback, logo, sets, points, servin
     );
     const trophy = <Trophy className="shrink-0 text-amber-500" style={{ width: 'min(8cqh, 3.4cqw)', height: 'min(8cqh, 3.4cqw)' }} />;
     return (
-        <div className="flex-1 min-h-0 grid items-center" style={{ gridTemplateColumns: sets.length ? FIP_COLS : FIP_COLS_POINTS }}>
+        <div className="flex-1 min-h-0 grid items-center" style={{ gridTemplateColumns: sets.length ? fipCols(sets.length) : FIP_COLS_POINTS }}>
             <div className="min-w-0 flex flex-col justify-center" style={{ paddingLeft: '2.4cqw', gap: '0.8cqh' }}>
                 {players.length > 0 ? players.map((p, i) => (
                     <div key={i} className="flex items-center min-w-0" style={{ gap: '1.2cqw' }}>
@@ -2820,7 +2822,7 @@ const BroadcastTeamRow = ({ theme, players, fallback, logo, sets, points, servin
                     key={i}
                     className="text-center font-bold tabular-nums leading-none"
                     style={{
-                        fontSize: 'min(17cqh, 7cqw)',
+                        fontSize: sets.length > 3 ? `min(17cqh, ${(21 / sets.length).toFixed(2)}cqw)` : 'min(17cqh, 7cqw)',
                         color: cell.state === 'current' ? theme.setCurrent : theme.setText,
                         opacity: cell.state === 'lost' ? 0.45 : cell.state === 'empty' ? 0.3 : 1,
                     }}

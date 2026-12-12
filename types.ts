@@ -201,6 +201,10 @@ export interface ScoreState {
   rawPointsB?: number;
   server?: string | null;
   goldenPoint?: boolean;
+  /** Games that win a set (6 when unset). Tie-break at N-N. */
+  gamesPerSet?: number;
+  /** Sets the players plan to play: how many set columns the screen shows (3 when unset). */
+  setsToPlay?: number;
 }
 
 export interface MatchDependency {

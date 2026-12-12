@@ -71,6 +71,9 @@ export interface CourtSession {
     /** Player keys of everyone who gave an email, for the leaderboard and their profile. */
     playerKeys: string[];
     goldenPoint: boolean;
+    /** Games that win a set (default 6) and sets planned (default 3), chosen at setup. */
+    gamesPerSet?: number;
+    setsToPlay?: number;
     /** Booking length in minutes; 0 means open ended. */
     bookingMins: number;
     startedAt: number;
@@ -128,9 +131,11 @@ export const ensureSignedIn = async () => {
     return auth.currentUser!.uid;
 };
 
-export const freshScore = (goldenPoint: boolean): ScoreState => ({
+export const freshScore = (goldenPoint: boolean, rules?: { gamesPerSet?: number; setsToPlay?: number }): ScoreState => ({
     p1Points: '0', p2Points: '0', p1Games: 0, p2Games: 0, p1Sets: 0, p2Sets: 0,
     p1SetScores: [], p2SetScores: [], currentSet: 1, isTiebreak: false, history: [], goldenPoint,
+    ...(rules?.gamesPerSet ? { gamesPerSet: rules.gamesPerSet } : {}),
+    ...(rules?.setsToPlay ? { setsToPlay: rules.setsToPlay } : {}),
 });
 
 // ---------------------------------------------------------------- venue + courts
@@ -209,6 +214,8 @@ export interface NewSession {
     players: { name: string; email?: string }[];
     goldenPoint: boolean;
     bookingMins: number;
+    gamesPerSet?: number;
+    setsToPlay?: number;
 }
 
 /** Checks the player list; returns the first problem, or null. */
@@ -226,7 +233,7 @@ export const checkPlayers = (players: { name: string; email?: string }[]) => {
     return null;
 };
 
-export const createSession = async ({ court, players, goldenPoint, bookingMins }: NewSession) => {
+export const createSession = async ({ court, players, goldenPoint, bookingMins, gamesPerSet = 6, setsToPlay = 3 }: NewSession) => {
     const problem = checkPlayers(players);
     if (problem) throw new Error(problem);
     const uid = await ensureSignedIn();
@@ -242,7 +249,7 @@ export const createSession = async ({ court, players, goldenPoint, bookingMins }
         venueId: court.venueId, courtId: court.id, courtName: court.courtName, sport: courtSport(court),
         status: 'LIVE', hostUid: uid, hostName: list[0].name, scorers: [uid], players: list,
         playerKeys: list.map(p => p.key).filter(Boolean) as string[],
-        goldenPoint, bookingMins, startedAt: now, endsAt: bookingMins ? now + bookingMins * 60000 : null,
+        goldenPoint, gamesPerSet, setsToPlay, bookingMins, startedAt: now, endsAt: bookingMins ? now + bookingMins * 60000 : null,
         teams: [], active: [], current: null, games: [], updatedAt: now,
     };
     // The key doc first: the session's rules don't need it, but the referee QR does.

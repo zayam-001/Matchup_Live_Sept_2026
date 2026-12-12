@@ -150,3 +150,8 @@
 @media (max-width: 1200px) { .vd-strip { grid-template-columns: repeat(4, 1fr); } .vd-strip > div { border-bottom: 1px solid var(--a-line); } }
 @media (max-width: 1100px) { .vd-c3 { grid-column: span 6; } .vd-c4, .vd-c5, .vd-c7, .vd-c8 { grid-column: span 12; } }
 @media (max-width: 640px) { .vd-c3 { grid-column: span 12; } .vd-strip { grid-template-columns: repeat(2, 1fr); } .vd-courts { margin-left: 0; } }
+
+.vq-step { display: inline-flex; align-items: center; height: 36px; border-radius: 999px; border: 1px solid var(--a-line); overflow: hidden; }
+.vq-step button { width: 36px; height: 100%; font-size: 18px; font-weight: 800; color: #fff; }
+.vq-step button:disabled { opacity: .3; }
+.vq-step b { min-width: 26px; text-align: center; font-variant-numeric: tabular-nums; }

@@ -47,7 +47,7 @@ export const asBroadcast = (s: CourtSession, venue: Venue | null, court: VenueCo
     const last: Match | null = g ? {
         id: `${s.id}-${s.games.length}`, team1Id: `t${g.t1}`, team2Id: `t${g.t2}`,
         status: MatchStatus.COMPLETED, winnerTeamId: `t${g.winner === 1 ? g.t1 : g.t2}`, roundName: `Game ${s.games.length}`,
-        score: { ...freshScore(false), p1SetScores: g.s1, p2SetScores: g.s2, p1Sets: g.s1.filter((x, i) => x > (g.s2[i] ?? 0)).length, p2Sets: g.s2.filter((x, i) => x > (g.s1[i] ?? 0)).length },
+        score: { ...freshScore(false, s), p1SetScores: g.s1, p2SetScores: g.s2, p1Sets: g.s1.filter((x, i) => x > (g.s2[i] ?? 0)).length, p2Sets: g.s2.filter((x, i) => x > (g.s1[i] ?? 0)).length },
     } as unknown as Match : null;
     return { tournament, current, last };
 };
