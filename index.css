@@ -198,3 +198,7 @@ input, select, textarea, button {
 .fade-edges {
   mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
 }
+
+/* Broadcast themes with upright brand type (e.g. THE TURF): drop the slant and tighten tracking. */
+.bc-upright, .bc-upright * { font-style: normal !important; }
+.bc-upright .uppercase { letter-spacing: -0.01em; }

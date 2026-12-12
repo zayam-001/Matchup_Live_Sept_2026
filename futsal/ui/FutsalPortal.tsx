@@ -1,7 +1,7 @@
 // The player portal (padel, futsal, football): the same shell as the organiser portal (sidebar, top
 // bar, bento cards) for a signed-in player. Every number explains itself, and the
 // charts are built from the referee's match logs.
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, BarChart3, Goal, Play, Plus, MapPin, Gauge, History, Swords, Volleyball, CalendarDays, ChevronRight, Info, LayoutGrid, LogOut, Shirt, Star, Trophy, Tv, Users } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import '../../components/admin.css';
@@ -22,6 +22,7 @@ import { playerGames, scoreText, sideOf, type QuickMatch } from '../quick';
 import { publicPath, SPORT_LABEL, sportOf } from '../sport';
 import { useAllFutsal, useNow } from './shared';
 import { RotateGate } from './RotateGate';
+const PlayerCourtGames = lazy(() => import('../../venue/PlayerCourtGames'));
 
 interface Account { id?: string; uid?: string; email?: string; phone?: string; fullName?: string; name?: string; photoUrl?: string }
 type TeamPage = 'overview' | 'squad' | 'quick' | 'register' | 'matches' | 'stats';
@@ -330,6 +331,10 @@ export const FutsalPortal: React.FC<{ account: Account; onNavigate: (tab: string
                                     <section className="mx-panel">
                                         <header className="mx-head"><div><span className="mx-kicker">Padel · Ranked</span><h3>Tournament history</h3></div>{padel.me && <span className="mx-stat"><b>{padel.me.wins}-{padel.me.losses}</b><small>W-L</small></span>}</header>
                                         <div className="mx-scroll"><PadelHistoryRows data={padel} /></div>
+                                    </section>
+                                    <section className="mx-panel">
+                                        <header className="mx-head"><div><span className="mx-kicker">Padel · Venue courts</span><h3>Court games</h3></div></header>
+                                        <div className="mx-scroll"><Suspense fallback={null}><PlayerCourtGames email={account.email} /></Suspense></div>
                                     </section>
                                 </div>
                             )}

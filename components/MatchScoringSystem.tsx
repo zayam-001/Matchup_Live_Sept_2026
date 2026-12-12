@@ -327,7 +327,7 @@ export const MatchScoringSystem: React.FC<MatchScoringSystemProps> = ({
         setHistory(prev => prev.slice(0, -1));
         
         // Revert the last atomic point in the database (e.g. player stats)
-        undoLastAtomicPoint(matchId).catch(err => console.error("Failed to undo atomic point:", err));
+        if (mode === 'tournament') undoLastAtomicPoint(matchId).catch(err => console.error("Failed to undo atomic point:", err));
     } else {
         toast.warning("Can't undo that point", "It happened in a previous scoring session.");
     }

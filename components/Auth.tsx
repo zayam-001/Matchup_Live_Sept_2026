@@ -254,7 +254,7 @@ export const Auth: React.FC<{
                         const { organiserData } = await loginOrganiser(opEmail, opPassword);
                         
                         // Validate role for Admin portal
-                        if (organiserData?.role !== 'admin' && organiserData?.role !== 'organiser') {
+                        if (organiserData?.role !== 'admin' && organiserData?.role !== 'organiser' && organiserData?.role !== 'venue') {
                             throw new Error("Account does not have admin/staff privileges.");
                         }
 

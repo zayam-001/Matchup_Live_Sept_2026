@@ -29,6 +29,11 @@ const FutsalApp = lazy(() => import('./futsal/FutsalApp'));
 const PadelTournamentPage = lazy(() => import('./components/PadelTournamentPage'));
 const FutsalPortal = lazy(() => import('./futsal/ui/FutsalPortal'));
 const QuickReferee = lazy(() => import('./futsal/ui/QuickPlay'));
+// Venue courts: the LCD screen, the players' setup page and the scorer.
+const CourtScreen = lazy(() => import('./venue/CourtScreen'));
+const CourtPlay = lazy(() => import('./venue/CourtPlay'));
+const CourtScorer = lazy(() => import('./venue/CourtScorer'));
+const AdminGate = lazy(() => import('./venue/AdminGate'));
 
 const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState('landing');
@@ -63,6 +68,7 @@ const App: React.FC = () => {
   const [obsTournamentId, setObsTournamentId] = useState<string | undefined>();
   const [obsCourt, setObsCourt] = useState<string | undefined>();
   const [quickCode, setQuickCode] = useState<string | undefined>();
+  const [courtRef, setCourtRef] = useState<string | undefined>();
 
   // Hash-based routing with role guards
   useEffect(() => {
@@ -178,6 +184,13 @@ const App: React.FC = () => {
       // Futsal organising now lives inside the organiser portal.
       if (hash.startsWith('futsal-admin')) {
         window.location.replace('#admin');
+        return;
+      }
+      // Venue courts, open to anyone with the link: #court/<courtId> (LCD screen), #play/<courtId>
+      // (players set up a session from the screen's QR), #court-score/<key> (the referee's QR).
+      if (hash === 'court' || hash === 'play' || hash === 'court-score') {
+        setCourtRef(segments[1]);
+        setActiveTab(hash);
         return;
       }
       // Quick Play referee: #qp or #qp/<code>, open to anyone holding the code.
@@ -296,6 +309,17 @@ const App: React.FC = () => {
     return <Suspense fallback={<BootSplash />}><FutsalApp organiserSignedIn={adminAuthenticated} /></Suspense>;
   }
 
+  if (activeTab === 'court' || activeTab === 'play' || activeTab === 'court-score') {
+    if (!courtRef) return <div className="min-h-screen bg-bg-dark flex items-center justify-center text-white">This court link is incomplete.</div>;
+    return (
+      <Suspense fallback={activeTab === 'court' ? null : <BootSplash />}>
+        {activeTab === 'court' && <CourtScreen courtId={courtRef} />}
+        {activeTab === 'play' && <CourtPlay courtId={courtRef} />}
+        {activeTab === 'court-score' && <CourtScorer joinKey={courtRef} />}
+      </Suspense>
+    );
+  }
+
   if (activeTab === 'qp') {
     return <Suspense fallback={<BootSplash />}><QuickReferee code={quickCode} /></Suspense>;
   }
@@ -324,7 +348,7 @@ const App: React.FC = () => {
       {activeTab === 'landing' && <PublicLanding onNavigate={handleTabChange} />}
       {activeTab === 'live' && <LiveScoreboard initialTournamentId={liveTournamentId} initialCategoryId={liveCategoryId} />}
       {activeTab === 'register' && <RegistrationForm initialTournamentId={registrationTournamentId} />}
-      {activeTab === 'admin' && <AdminDashboard initialAuthenticated={adminAuthenticated} onLogout={handleLogout} />}
+      {activeTab === 'admin' && <AdminGate organiser={<AdminDashboard initialAuthenticated={adminAuthenticated} onLogout={handleLogout} />} onLogout={handleLogout} />}
       {activeTab === 'referee' && <RefereeInterface initialTournamentId={refereeTournamentId} initialAuthenticated={refereeAuthenticated} onLogout={handleLogout} />}
       {activeTab === 'privacy' && <PrivacyPolicy onBack={() => handleTabChange('landing')} />}
       {activeTab === 'auth-player' && <Auth initialMode="player" onAuthSuccess={handleAuthSuccess} />}

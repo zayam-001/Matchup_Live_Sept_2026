@@ -1735,13 +1735,13 @@ const PaginationBar = ({ page, totalPages, onChange }: { page: number; totalPage
 // columns + current point box per team, sponsor strip at the bottom. With more
 // than 6 live matches the operator pages manually. Colours come from the
 // tournament's broadcastTheme (Matchup dark by default, FIP blue, or light).
-const FIP_FONT = "'Barlow Condensed', 'Barlow', 'Inter', sans-serif";
+export const FIP_FONT = "'Barlow Condensed', 'Barlow', 'Inter', sans-serif";
 // Shared by the card header and both team rows so labels line up with values.
 const FIP_COLS = 'minmax(0,1fr) repeat(3, 8.5cqw) 17cqw';
 // Americano formats are a single running points total: no set columns.
 const FIP_COLS_POINTS = 'minmax(0,1fr) 17cqw';
 
-interface BroadcastPalette {
+export interface BroadcastPalette {
     pageBg: string;
     decor: false | 'fip' | 'ribbon' | 'sofcom' | 'dib'; // background decoration set
     pageText: string;
@@ -1776,6 +1776,8 @@ interface BroadcastPalette {
     stripBorder: string;
     tickerLabelBg: string;
     tickerText: string;
+    font?: string; // overrides the condensed broadcast face
+    upright?: boolean; // venue brands that don't use the slanted broadcast type
 }
 
 const BROADCAST_THEMES: Record<BroadcastTheme, BroadcastPalette> = {
@@ -1976,6 +1978,49 @@ const BROADCAST_THEMES: Record<BroadcastTheme, BroadcastPalette> = {
         tickerLabelBg: '#C9A35B',
         tickerText: '#05261A',
     },
+    // THE TURF (theturf.pk): their site's charcoal stage with a soft forest-green
+    // court glow, warm cream cards, forest-green scores and a logo-green serve
+    // dot. Upright Inter with tight tracking, like their headings.
+    turf: {
+        pageBg: [
+            'radial-gradient(ellipse 55% 45% at 50% -8%, rgba(76,175,62,0.22) 0%, rgba(34,103,58,0.10) 45%, transparent 72%)',
+            'radial-gradient(ellipse 50% 45% at 100% 105%, rgba(34,103,58,0.28) 0%, transparent 70%)',
+            'linear-gradient(180deg, #1d1b17 0%, #181613 55%, #12110e 100%)',
+        ].join(', '),
+        decor: false,
+        pageText: '#F3EEE6',
+        pageMuted: '#B9AFA2',
+        chipBg: 'rgba(243,238,230,0.06)',
+        chipBorder: 'rgba(243,238,230,0.14)',
+        logoColor: '#F3EEE6',
+        cardBorder: '1px solid rgba(243,238,230,0.10)',
+        cardShadow: '0 1.6cqh 4.5cqh rgba(0,0,0,0.55)',
+        cardTopAccent: 'linear-gradient(90deg, #1B5430 0%, #22673A 45%, #4CAF3E 100%)',
+        titleAccent: 'linear-gradient(90deg, transparent, #4CAF3E 35%, #22673A 70%, transparent)',
+        headBg: '#221F1B',
+        headText: '#B9AFA2',
+        bodyBg: '#FFFDF9',
+        divider: '#E0D7C9',
+        nameText: '#1C1A17',
+        setText: '#1C1A17',
+        setCurrent: '#22673A',
+        scoreBg: 'linear-gradient(180deg, #22673A 0%, #1B5430 100%)',
+        scoreText: '#FFFDF9',
+        serveDot: '#4CAF3E',
+        footBg: '#221F1B',
+        footText: '#F3EEE6',
+        statusBg: 'rgba(243,238,230,0.08)',
+        roundBg: '#22673A',
+        roundText: '#F3EEE6',
+        flashBg: 'rgba(24,22,19,0.93)',
+        flashText: '#F3EEE6',
+        stripBg: '#FFFDF9',
+        stripBorder: '#E0D7C9',
+        tickerLabelBg: '#22673A',
+        tickerText: '#1C1A17',
+        font: "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+        upright: true,
+    },
     // Light: for bright venues and daytime screens.
     light: {
         pageBg: [
@@ -2015,7 +2060,7 @@ const BROADCAST_THEMES: Record<BroadcastTheme, BroadcastPalette> = {
     },
 };
 
-const getBroadcastPalette = (t?: Tournament | null) => BROADCAST_THEMES[(t?.broadcastTheme as BroadcastTheme) || 'matchup'] || BROADCAST_THEMES.matchup;
+export const getBroadcastPalette = (t?: Tournament | null) => BROADCAST_THEMES[(t?.broadcastTheme as BroadcastTheme) || 'matchup'] || BROADCAST_THEMES.matchup;
 
 const isMatchFinished = (m: any) => {
     const s = String(m?.status || '').toUpperCase();
@@ -2523,8 +2568,9 @@ const BroadcastTicker = ({ tournament, liveMatches, allMatches, theme }: { tourn
     );
 };
 
-const BroadcastMatchCard = ({ match: initialMatch, tournament, theme }: { match: Match; tournament: Tournament; theme: BroadcastPalette }) => {
-    const { matchData } = useMatchResult(initialMatch.id);
+/** `live={false}`: the match object is the live data (venue court screens), so don't subscribe to `matches/<id>`. */
+export const BroadcastMatchCard = ({ match: initialMatch, tournament, theme, live: subscribe = true }: { match: Match; tournament: Tournament; theme: BroadcastPalette; live?: boolean }) => {
+    const { matchData } = useMatchResult(subscribe ? initialMatch.id : null);
     const match: any = matchData || initialMatch;
 
     const teams = tournament.teams || [];
@@ -2630,8 +2676,8 @@ const BroadcastMatchCard = ({ match: initialMatch, tournament, theme }: { match:
 
     return (
         <div
-            className="relative h-full w-full flex flex-col overflow-hidden"
-            style={{ borderRadius: '1.4cqh', boxShadow: theme.cardShadow, border: theme.cardBorder, fontFamily: FIP_FONT }}
+            className={`relative h-full w-full flex flex-col overflow-hidden ${theme.upright ? 'bc-upright' : ''}`}
+            style={{ borderRadius: '1.4cqh', boxShadow: theme.cardShadow, border: theme.cardBorder, fontFamily: theme.font || FIP_FONT }}
         >
             {theme.cardAccent && (
                 <div className="absolute left-0 top-0 bottom-0 z-10" style={{ width: 'min(1cqh, 0.5cqw)', background: theme.cardAccent }} />

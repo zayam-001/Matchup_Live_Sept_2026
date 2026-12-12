@@ -32,6 +32,30 @@
         { "fieldPath": "sport", "order": "ASCENDING" },
         { "fieldPath": "stats.gwp", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "courtSessions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "venueId", "order": "ASCENDING" },
+        { "fieldPath": "startedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "courtSessions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "courtId", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "courtSessions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "playerKeys", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "startedAt", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []
