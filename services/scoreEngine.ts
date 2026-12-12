@@ -82,6 +82,20 @@ export const recomputeScore = (history: string[] = []): ScoreState => {
       continue;
     }
 
+    // Set ended early (e.g. booking time up): bank the games so far; more games wins the set.
+    if (event.startsWith('END_SET')) {
+      if (!isSetCompleted && state.p1Games + state.p2Games > 0) {
+        state.p1SetScores.push(state.p1Games);
+        state.p2SetScores.push(state.p2Games);
+        if (state.p1Games !== state.p2Games) state[state.p1Games > state.p2Games ? 'p1Sets' : 'p2Sets']++;
+        state.p1Points = '0';
+        state.p2Points = '0';
+        state.isTiebreak = false;
+        isSetCompleted = true;
+      }
+      continue;
+    }
+
     if (isSetCompleted) {
       continue; // Ignore points if set is completed and no new set started
     }
@@ -222,6 +236,10 @@ export const undoLastEvent = (currentScore: ScoreState): ScoreState => {
   history.push(`UNDO|${ts}`);
   return recomputeScore(history);
 };
+
+/** Close the current set at its game score, without playing it to 6. */
+export const endSetEarly = (currentScore: ScoreState): ScoreState =>
+  recomputeScore([...(currentScore.history || []), `END_SET|${Date.now()}`]);
 
 export const startNewSet = (currentScore: ScoreState, mode: 'normal' | 'super_tiebreaker'): ScoreState => {
   const history = [...(currentScore.history || [])];

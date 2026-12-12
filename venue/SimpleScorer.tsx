@@ -4,7 +4,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Plus, RotateCcw, Trophy, Undo2, X } from 'lucide-react';
 import type { ScoreState } from '../types';
-import { addPoint, getEffectiveEvents, startNewSet, undoLastEvent } from '../services/scoreEngine';
+import { addPoint, endSetEarly, getEffectiveEvents, startNewSet, undoLastEvent } from '../services/scoreEngine';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
 import { freshScore } from './venue';
 
@@ -122,6 +122,13 @@ export const SimpleScorer: React.FC<SimpleScorerProps> = ({ title, nameA, nameB,
         commit(freshScore(goldenPoint));
     };
 
+    // End the set at its current games and start the next one (e.g. playing short sets).
+    const newSet = async () => {
+        const [g1, g2] = [score.p1Games || 0, score.p2Games || 0];
+        if (!(await confirmDialog({ title: `Start set ${(score.p1SetScores?.length || 0) + 2}?`, body: `Set ${(score.p1SetScores?.length || 0) + 1} ends at ${g1}-${g2}${g1 === g2 ? ' (a draw, no one wins it)' : `, won by ${g1 > g2 ? nameA : nameB}`}.`, confirmLabel: 'Start new set' }))) return;
+        commit(startNewSet(endSetEarly(score), 'normal'));
+    };
+
     const finish = async (winner: 1 | 2) => {
         setSaving(true);
         try { await onFinish(winner, score); } finally { setSaving(false); setEnding(false); }
@@ -157,7 +164,7 @@ export const SimpleScorer: React.FC<SimpleScorerProps> = ({ title, nameA, nameB,
         const p = team === 1 ? score.p1Points : score.p2Points;
         const serves = serving?.team === team;
         const Stat = ({ k, v }: { k: string; v: number }) => (
-            <span className="inline-flex flex-col items-center leading-none rounded-lg bg-black/30 px-2.5 py-1.5 min-w-[44px]">
+            <span className="inline-flex flex-col items-center leading-none rounded-lg bg-black/30 px-2.5 py-1.5 min-w-[52px]">
                 <span className="text-[10px] font-bold tracking-[0.14em] text-white/55">{k}</span>
                 <span className="text-[22px] font-black tabular-nums mt-0.5">{v}</span>
             </span>
@@ -166,7 +173,7 @@ export const SimpleScorer: React.FC<SimpleScorerProps> = ({ title, nameA, nameB,
             <div className="relative flex-1 min-h-0 w-full flex flex-col rounded-[22px] p-2.5 gap-2"
                 style={{ background: `linear-gradient(180deg, ${c}2b, ${c}12)`, border: `2px solid ${serves ? c : c + '66'}` }}>
                 <div className="flex items-start justify-between gap-2">
-                    <div className="flex gap-1.5"><Stat k="SET" v={team === 1 ? setsWon[0] : setsWon[1]} /><Stat k="GM" v={team === 1 ? games[0] : games[1]} /></div>
+                    <div className="flex gap-1.5"><Stat k="SETS" v={team === 1 ? setsWon[0] : setsWon[1]} /><Stat k="GAMES" v={team === 1 ? games[0] : games[1]} /></div>
                     {serves && serving && (
                         <button type="button" onClick={() => swapServer(team)} className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-extrabold uppercase tracking-wide" style={{ background: '#FFC24D', color: '#1a1300' }}>
                             <span className="w-2.5 h-2.5 rounded-full bg-[#1a1300]" /> Serving: {players[serving.player] || players[0]}
@@ -174,8 +181,8 @@ export const SimpleScorer: React.FC<SimpleScorerProps> = ({ title, nameA, nameB,
                     )}
                 </div>
                 <div className="flex-1 min-h-0 flex flex-col items-center justify-center">
-                    <span className="text-[clamp(13px,3.8vw,18px)] font-extrabold uppercase tracking-wide text-white/75 text-center leading-tight line-clamp-1 px-2">{name}</span>
-                    <span className="font-black tabular-nums leading-[0.9] text-white text-[clamp(96px,32vw,190px)]">{pts(p)}</span>
+                    <span className="relative z-10 max-w-full truncate text-[clamp(13px,3.8vw,18px)] font-extrabold uppercase tracking-wide text-white/75 text-center leading-normal px-2">{name}</span>
+                    <span className="font-black tabular-nums leading-[0.85] text-white text-[clamp(96px,32vw,190px)]">{pts(p)}</span>
                 </div>
                 <div className={`grid gap-2 ${players.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                     {players.map((pl, i) => (
@@ -209,12 +216,18 @@ export const SimpleScorer: React.FC<SimpleScorerProps> = ({ title, nameA, nameB,
 
             {side(1)}
 
-            {/* Middle: set history and the deuce rule */}
-            <div className="shrink-0 rounded-2xl bg-white/[0.04] border border-white/10 px-4 py-2 min-h-[46px] flex items-center justify-between gap-3">
-                <span className="text-[14px] font-bold text-white/60 tabular-nums">{tiebreak ? 'Tie-break' : `Set ${sets.length}`}{sets.length > 1 ? ` · ${sets.slice(0, -1).map(([a, b]) => `${a}-${b}`).join('  ')}` : ''}</span>
-                {deuce
-                    ? <span className="text-[14px] font-extrabold uppercase tracking-wide text-[#FFC24D] text-right">{goldenPoint ? 'Golden point: next point wins' : 'Deuce'}</span>
-                    : <span className="text-[13px] font-semibold text-white/45 text-right">Tap the player who won the point</span>}
+            {/* Middle: which set, its game score, and starting the next set */}
+            <div className="shrink-0 rounded-2xl bg-white/[0.04] border border-white/10 pl-4 pr-1.5 py-1.5 min-h-[50px] flex items-center justify-between gap-3">
+                <div className="min-w-0 leading-tight">
+                    <div className="text-[15px] font-extrabold tabular-nums">{tiebreak ? 'Tie-break' : `Set ${sets.length || 1}`} <span className="text-white/60 font-bold">· games {games[0]}-{games[1]}</span></div>
+                    {deuce
+                        ? <div className="text-[12px] font-extrabold uppercase tracking-wide text-[#FFC24D]">{goldenPoint ? 'Golden point: next point wins' : 'Deuce'}</div>
+                        : <div className="text-[12px] font-semibold text-white/45 truncate">{sets.length > 1 ? `Earlier sets: ${sets.slice(0, -1).map(([a, b]) => `${a}-${b}`).join('  ')}` : 'First to 6 games wins the set'}</div>}
+                </div>
+                <button type="button" onClick={newSet} disabled={setDone || games[0] + games[1] === 0}
+                    className="shrink-0 h-10 px-3.5 rounded-xl bg-white/[0.08] border border-white/15 inline-flex items-center gap-1.5 text-[14px] font-extrabold disabled:opacity-30">
+                    <Plus size={16} strokeWidth={3} /> New set
+                </button>
             </div>
 
             {side(2)}
