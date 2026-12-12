@@ -7,7 +7,7 @@ import { Logo } from '../components/ui/Logo';
 import { BroadcastMatchCard, FIP_FONT, getBroadcastPalette } from '../components/LiveScoreboard';
 import { MatchStatus, type Match, type Tournament } from '../types';
 import {
-    courtPlayUrl, freshScore, getVenue, isSessionActive, sideTeam, subscribeCourt, subscribeCourtSession, teamLabel,
+    courtPlayUrl, freshScore, getVenue, isSessionActive, sideTeam, subscribeCourt, subscribeCourtSession, subscribeSession, teamLabel, fmtHours, sessionMinutes,
     type CourtSession, type Venue, type VenueCourt,
 } from './venue';
 
@@ -16,6 +16,8 @@ const useNow = (ms = 1000) => {
     useEffect(() => { const id = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(id); }, [ms]);
     return now;
 };
+/** How long the final results stay on the screen after the referee ends a session. */
+const FINAL_MS = 8 * 60000;
 const mmss = (ms: number) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 /** Keeps the TV from sleeping while the page is open (where the browser allows it). */
@@ -62,6 +64,21 @@ export const CourtScreen: React.FC<{ courtId: string }> = ({ courtId }) => {
     useEffect(() => subscribeCourtSession(courtId, setSession), [courtId]);
     // A session can go stale while the screen sits there (players left without ending it): re-check every tick.
     const live = isSessionActive(session, now) ? session : null;
+
+    // After the referee ends a session, keep its final results up for FINAL_MS. The last session's id
+    // is remembered (also across a screen reload) and read directly once it leaves the LIVE query.
+    const lastKey = `mu-court-last-${courtId}`;
+    const [lastId, setLastId] = useState<string | null>(() => { try { return localStorage.getItem(lastKey); } catch { return null; } });
+    const [ended, setEnded] = useState<CourtSession | null>(null);
+    useEffect(() => {
+        if (!session?.id || session.id === lastId) return;
+        setLastId(session.id);
+        try { localStorage.setItem(lastKey, session.id); } catch { /* private mode */ }
+    }, [session?.id]);
+    useEffect(() => (lastId && !live ? subscribeSession(lastId, setEnded) : (setEnded(null), undefined)), [lastId, !!live]);
+    const finalLeft = ended && ended.status === 'DONE' && ended.courtId === courtId && ended.games.length > 0 && ended.endedAt
+        ? ended.endedAt + FINAL_MS - now : 0;
+    const final = !live && finalLeft > 0 ? ended : null;
 
     const theme = getBroadcastPalette(venue?.broadcastTheme ? ({ broadcastTheme: venue.broadcastTheme } as any) : null);
     const font = theme.font || FIP_FONT;
@@ -134,6 +151,8 @@ export const CourtScreen: React.FC<{ courtId: string }> = ({ courtId }) => {
                         )}
                         {live.games.length > 0 && <SessionTable s={live} muted={theme.pageMuted} />}
                     </div>
+                ) : final ? (
+                    <FinalBoard s={final} courtId={court.id} theme={theme} left={finalLeft} />
                 ) : (
                     <div className="h-full flex flex-col md:flex-row items-center justify-center gap-[4vh] md:gap-[5vw] text-center md:text-left">
                         <div className="shrink-0 bg-white rounded-[2vh] p-[2.2vh] shadow-2xl">
@@ -167,6 +186,73 @@ const SessionTable: React.FC<{ s: CourtSession; muted: string }> = ({ s, muted }
     return (
         <div className="flex flex-wrap justify-center gap-[2vw] text-[clamp(14px,2.4vh,28px)] font-bold uppercase">
             {rows.map(r => <span key={r.name}>{r.name} <span style={{ color: muted }}>{r.won}/{r.played} won</span></span>)}
+        </div>
+    );
+};
+
+type Palette = ReturnType<typeof getBroadcastPalette>;
+
+/** Final results for a finished session: player standings, every game's score, and a small QR so the next group can start. */
+const FinalBoard: React.FC<{ s: CourtSession; courtId: string; theme: Palette; left: number }> = ({ s, courtId, theme, left }) => {
+    const players = s.players.map((p, i) => {
+        const mine = s.games.filter(g => [g.t1, g.t2].some(t => s.teams[t]?.players.includes(i)));
+        const won = mine.filter(g => s.teams[g.winner === 1 ? g.t1 : g.t2]?.players.includes(i)).length;
+        return { name: p.name, won, played: mine.length };
+    }).filter(p => p.played).sort((a, b) => b.won - a.won || (b.won / b.played) - (a.won / a.played) || a.name.localeCompare(b.name));
+    const games = s.games.map((g, n) => {
+        const w = g.winner === 1 ? g.t1 : g.t2;
+        const sets = g.s1.map((x, i) => `${x}-${g.s2[i] ?? 0}`).join('  ') || (g.winner === 1 ? 'W-L' : 'L-W');
+        return { n: n + 1, a: teamLabel(s, s.teams[g.t1]), b: teamLabel(s, s.teams[g.t2]), aWon: w === g.t1, sets };
+    });
+    const shown = games.slice(-6);
+    const top = players[0]?.won ?? 0;
+    const card = { background: theme.bodyBg, color: theme.nameText, border: theme.cardBorder, boxShadow: theme.cardShadow };
+    const head = { background: theme.headBg, color: theme.headText };
+    return (
+        <div className="w-full max-w-[1600px] h-full flex flex-col gap-[2vh] min-h-0">
+            <div className="flex items-end justify-between gap-4 shrink-0">
+                <div>
+                    <div className="font-bold uppercase tracking-[0.25em] text-[clamp(11px,1.9vh,22px)]" style={{ color: theme.pageMuted }}>Session over · {s.games.length} game{s.games.length === 1 ? '' : 's'} · {fmtHours(sessionMinutes(s))}</div>
+                    <div className="italic font-bold uppercase leading-none mt-[0.8vh] text-[clamp(30px,6.4vh,80px)]">Final results</div>
+                </div>
+                <div className="flex items-center gap-[1.2vw] shrink-0">
+                    <div className="text-right font-bold uppercase tracking-[0.14em] text-[clamp(10px,1.6vh,18px)]" style={{ color: theme.pageMuted }}>
+                        Next game?<br />Scan to start<br /><span className="tabular-nums">{mmss(left)}</span>
+                    </div>
+                    <div className="bg-white rounded-[1vh] p-[0.8vh]"><QRCodeSVG value={courtPlayUrl(courtId)} size={256} level="M" className="block !w-[clamp(70px,13vh,150px)] !h-auto" /></div>
+                </div>
+            </div>
+            <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[1.05fr_1fr] gap-[2vh] md:gap-[1.6vw]">
+                <div className="rounded-[1.4vh] overflow-hidden flex flex-col min-h-0" style={card}>
+                    <div className="grid grid-cols-[3em_1fr_5em_5em] px-[1.6vw] py-[1.2vh] font-bold uppercase tracking-[0.14em] text-[clamp(11px,1.8vh,20px)]" style={head}>
+                        <span>#</span><span>Player</span><span className="text-right">Won</span><span className="text-right">Played</span>
+                    </div>
+                    {players.map((p, i) => (
+                        <div key={p.name + i} className="grid grid-cols-[3em_1fr_5em_5em] items-center px-[1.6vw] py-[1.1vh] font-bold text-[clamp(16px,3.2vh,40px)]" style={{ borderTop: i ? `1px solid ${theme.divider}` : undefined }}>
+                            <span style={{ color: theme.setCurrent }}>{i + 1}</span>
+                            <span className="uppercase truncate">{p.name}{p.won === top && top > 0 && <span className="ml-[0.4em] text-[0.7em]">🏆</span>}</span>
+                            <span className="text-right tabular-nums" style={{ color: theme.setCurrent }}>{p.won}</span>
+                            <span className="text-right tabular-nums opacity-60">{p.played}</span>
+                        </div>
+                    ))}
+                </div>
+                <div className="rounded-[1.4vh] overflow-hidden flex flex-col min-h-0" style={card}>
+                    <div className="px-[1.6vw] py-[1.2vh] font-bold uppercase tracking-[0.14em] text-[clamp(11px,1.8vh,20px)]" style={head}>
+                        {games.length > shown.length ? `Last ${shown.length} of ${games.length} games` : 'Every game'}
+                    </div>
+                    {shown.map((g, i) => (
+                        <div key={g.n} className="grid grid-cols-[4.2em_1fr_auto] items-center gap-[1vw] px-[1.6vw] py-[1.1vh] text-[clamp(13px,2.4vh,30px)] font-bold" style={{ borderTop: i ? `1px solid ${theme.divider}` : undefined }}>
+                            <span className="uppercase opacity-50 text-[0.75em]">Game {g.n}</span>
+                            <span className="uppercase truncate">
+                                <span style={{ color: g.aWon ? theme.setCurrent : undefined, opacity: g.aWon ? 1 : 0.55 }}>{g.a}</span>
+                                <span className="opacity-40 px-[0.5em] text-[0.8em]">vs</span>
+                                <span style={{ color: !g.aWon ? theme.setCurrent : undefined, opacity: !g.aWon ? 1 : 0.55 }}>{g.b}</span>
+                            </span>
+                            <span className="tabular-nums">{g.sets}</span>
+                        </div>
+                    ))}
+                </div>
+            </div>
         </div>
     );
 };

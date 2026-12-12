@@ -136,7 +136,7 @@ const Lineup: React.FC<{ s: CourtSession; venue: Venue | null }> = ({ s, venue }
         <Shell venue={venue} court={{ courtName: s.courtName } as any}>
             {left !== null && (
                 <div className={`vq-timer ${timeUp ? 'is-up' : ''}`}>
-                    <span>{timeUp ? 'Booking time is up' : 'Booking time left'}</span><span>{timeUp ? 'End the session or play one more' : mmss(left)}</span>
+                    <span>{timeUp ? 'Booking time is up' : 'Booking time left'}</span><span>{timeUp ? 'Play on, end the session when you finish' : mmss(left)}</span>
                 </div>
             )}
 

@@ -93,8 +93,9 @@ export const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export const STALE_MS = 30 * 60000;
 
 export const isSessionActive = (s: CourtSession | null | undefined, now = Date.now()) =>
-    !!s && s.status === 'LIVE' && now - (s.updatedAt || s.startedAt) < STALE_MS
-    && !(s.endsAt && !s.current && now > s.endsAt + 10 * 60000);
+    // The booking time never ends a session (players finish their game, or play on): only the
+    // referee ending it, or a court left untouched for STALE_MS, frees the court.
+    !!s && s.status === 'LIVE' && now - (s.updatedAt || s.startedAt) < STALE_MS;
 
 export const sportsOf = (v?: Venue | null): VenueSport[] => {
     const on = VENUE_SPORTS.filter(s => v?.sports?.[s]);
