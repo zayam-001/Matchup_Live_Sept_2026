@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { collection, getDocs, onSnapshot, collectionGroup } from 'firebase/firestore';
+import { collection, getDocs, collectionGroup, getCountFromServer, query, where } from 'firebase/firestore';
 import { db } from '../services/storage';
 import { computeGlobalLeaderboard } from '../lib/globalLeaderboard';
 
@@ -39,64 +39,52 @@ export const usePlatformStats = () => {
     useEffect(() => {
         let mounted = true;
         if (!db) return;
+        const set = (patch: Partial<typeof stats>) => { if (mounted) setStats(prev => ({ ...prev, ...patch })); };
 
-        const unsubMatches = onSnapshot(collectionGroup(db, 'matches'), (snap) => {
-            // FIX (client feedback: stats should reflect real, actual
-            // activity): this counted every match doc regardless of status,
-            // so "matches organized"/"total matches played" included
-            // matches that were merely scheduled and never played - a
-            // tournament with a full future schedule inflated this the
-            // moment it was created. Now only matches that actually
-            // finished count.
-            const completedMatches = snap.docs.filter(m => {
-                const status = String(m.data().status || '').toUpperCase();
-                return status === 'COMPLETED' || status === 'FINISHED';
-            }).length;
-            const liveMatches = snap.docs.filter(m => {
-                const data = m.data();
-                return data.status === 'IN_PROGRESS' || data.status === 'live';
-            }).length;
-            if (mounted) {
-                setStats(prev => ({ ...prev, totalMatchesPlayed: completedMatches, matchesLive: liveMatches }));
-            }
-        });
-
-        const unsubTournaments = onSnapshot(collection(db, 'tournaments'), (snap) => {
-            const realTournaments = snap.docs.filter(d => !isTestTournament(d.data()));
-            if (mounted) {
-                const players = computeGlobalLeaderboard(realTournaments.map(d => ({ id: d.id, ...d.data() } as any))).length;
-                setStats(prev => ({ ...prev, tournamentsHosted: realTournaments.length, activePlayers: players }));
-            }
-        });
+        // Match counts are counted on the server: this used to stream every match document of every
+        // tournament into each visitor's browser just to show two numbers.
+        const matches = collectionGroup(db, 'matches');
+        const countWhere = async (statuses: string[]) => {
+            const snap = await getCountFromServer(query(matches, where('status', 'in', statuses)));
+            return snap.data().count;
+        };
+        Promise.all([countWhere(['COMPLETED', 'FINISHED']), countWhere(['IN_PROGRESS', 'live'])])
+            .then(([totalMatchesPlayed, matchesLive]) => set({ totalMatchesPlayed, matchesLive }))
+            .catch(async () => {
+                // Until the collection-group status index is deployed: read the matches once.
+                const snap = await getDocs(matches);
+                const st = (m: any) => String(m.data().status || '');
+                set({
+                    totalMatchesPlayed: snap.docs.filter(m => ['COMPLETED', 'FINISHED'].includes(st(m).toUpperCase())).length,
+                    matchesLive: snap.docs.filter(m => ['IN_PROGRESS', 'live'].includes(st(m))).length,
+                });
+            })
+            .catch(e => console.error('Error counting matches', e));
 
         const fetchStats = async () => {
             try {
-                let clubs = new Set();
-                let monthlyT = 0;
-
                 const now = new Date();
                 const oneMonthAgo = new Date();
                 oneMonthAgo.setMonth(now.getMonth() - 1);
 
+                // One read of the tournaments for every tournament-based number (was three).
                 const tSnap = await getDocs(collection(db, 'tournaments'));
-                for (const doc of tSnap.docs) {
+                const real = tSnap.docs.filter(d => !isTestTournament(d.data()));
+                const clubs = new Set<string>();
+                let monthlyT = 0;
+                for (const doc of real) {
                     const data = doc.data();
-                    if (isTestTournament(data)) continue;
                     if (data.venue) clubs.add(data.venue);
-                    if (data.createdAt) {
-                        const cDate = new Date(data.createdAt);
-                        if (cDate > oneMonthAgo) monthlyT++;
-                    } else {
-                        monthlyT++; // assume recent if no date
-                    }
+                    if (!data.createdAt || new Date(data.createdAt) > oneMonthAgo) monthlyT++;
                 }
+                set({
+                    tournamentsHosted: real.length,
+                    activePlayers: computeGlobalLeaderboard(real.map(d => ({ id: d.id, ...d.data() } as any))).length,
+                    activeClubs: clubs.size,
+                    monthlyTournaments: monthlyT,
+                });
 
-                // FIX (client feedback: numbers/stats need to be real, not
-                // fake): this was a hardcoded `38` regardless of actual
-                // platform activity. Computed instead from real
-                // onboardedPlayers signup timestamps: growth over the
-                // trailing 30 days vs. the 30 days before that, excluding
-                // placeholder seed accounts.
+                // Growth over the trailing 30 days vs. the 30 days before, from real signups.
                 const playersSnap = await getDocs(collection(db, 'onboardedPlayers'));
                 const sixtyDaysAgo = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
                 let recentCount = 0;
@@ -109,31 +97,18 @@ export const usePlatformStats = () => {
                     if (onboardedAt > oneMonthAgo) recentCount++;
                     else if (onboardedAt > sixtyDaysAgo) priorCount++;
                 }
-                const userGrowth = priorCount > 0
-                    ? Math.round(((recentCount - priorCount) / priorCount) * 100)
-                    : (recentCount > 0 ? 100 : 0);
-
-                if (mounted) {
-                    setStats(prev => ({
-                        ...prev,
-                        activeClubs: clubs.size,
-                        monthlyTournaments: monthlyT,
-                        userGrowth
-                    }));
-                }
+                set({
+                    userGrowth: priorCount > 0
+                        ? Math.round(((recentCount - priorCount) / priorCount) * 100)
+                        : (recentCount > 0 ? 100 : 0),
+                });
             } catch (e) {
                 console.error("Error fetching stats", e);
             }
         };
 
         fetchStats();
-
-        return () => {
-            mounted = false;
-            
-            unsubMatches();
-            unsubTournaments();
-        };
+        return () => { mounted = false; };
     }, []);
     
     return stats;

@@ -2,7 +2,7 @@
 // portal, but instead of tournaments it has a dashboard across all courts, the courts of each sport
 // switched on in the control panel (rename, add, screen links, per-court stats) and a local leaderboard.
 import React, { useEffect, useMemo, useState } from 'react';
-import { Activity, BarChart3, Check, Clock, Copy, ExternalLink, Info, LayoutDashboard, Loader2, LogOut, Pencil, Plus, QrCode, Trash2, Trophy, Users, X } from 'lucide-react';
+import { Activity, Check, Clock, Copy, ExternalLink, Info, LayoutDashboard, Loader2, LogOut, Pencil, Plus, QrCode, Trash2, Trophy, Users, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import '../components/admin.css';
 import './venue.css';
@@ -15,16 +15,8 @@ import {
     SPORT_LABEL, addCourt, courtSport, archiveCourt, courtPlayUrl, courtScreenUrl, fmtHours, isSessionActive, leaderboard, renameCourt, sessionMinutes, sportsOf, statsOf,
     subscribeCourts, subscribeMyVenue, subscribeVenueSessions, teamLabel, type CourtSession, type Venue, type VenueCourt, type VenueSport,
 } from './venue';
+import { Filters, VenueDashboard, inRange, prevOf, rangeOf, type Range } from './VenueDashboard';
 
-type Period = 'today' | 'week' | 'month' | 'year';
-const PERIODS: { id: Period; label: string }[] = [{ id: 'today', label: 'Today' }, { id: 'week', label: '7 days' }, { id: 'month', label: '30 days' }, { id: 'year', label: 'This year' }];
-const sinceOf = (p: Period) => {
-    const d = new Date();
-    if (p === 'today') { d.setHours(0, 0, 0, 0); return d.getTime(); }
-    if (p === 'year') return new Date(d.getFullYear(), 0, 1).getTime();
-    d.setHours(0, 0, 0, 0);
-    return d.getTime() - (p === 'week' ? 6 : 29) * 86400000;
-};
 const dayKey = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
 const when = (ms: number) => new Date(ms).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -37,7 +29,8 @@ export const VenuePortal: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
     useEffect(() => auth ? onAuthStateChanged(auth, u => { setUser(u); setAuthReady(true); }) : undefined, []);
     const [venue, setVenue] = useState<Venue | null | undefined>(undefined);
     const [courts, setCourts] = useState<VenueCourt[]>([]);
-    const [period, setPeriod] = useState<Period>('week');
+    const [range, setRange] = useState<Range>(() => rangeOf('7d'));
+    const [picked, setPicked] = useState<string[]>([]);
     const [sessions, setSessions] = useState<CourtSession[] | null>(null);
     const [view, setView] = useState<View>({ kind: 'dashboard' });
     const [collapsed, setCollapsed] = useState(false);
@@ -52,8 +45,9 @@ export const VenuePortal: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
     useEffect(() => {
         if (!venue) return;
         setSessions(null);
-        return subscribeVenueSessions(venue.id, sinceOf(period), setSessions, () => toast.error("Couldn't load your stats", 'Refresh the page to try again.'));
-    }, [venue?.id, period]); // eslint-disable-line react-hooks/exhaustive-deps
+        // From the start of the previous period, so the dashboard can compare.
+        return subscribeVenueSessions(venue.id, prevOf(range).from, setSessions, () => toast.error("Couldn't load your stats", 'Refresh the page to try again.'));
+    }, [venue?.id, range.from, range.to]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const sports = sportsOf(venue);
     const go = (v: View) => { setView(v); setMobileOpen(false); };
@@ -76,18 +70,18 @@ export const VenuePortal: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
         );
     }
 
-    const periodPicker = (
-        <div className="vq-chips">{PERIODS.map(p => <button type="button" key={p.id} className={`adm-chip ${period === p.id ? 'is-on' : ''}`} onClick={() => setPeriod(p.id)}>{p.label}</button>)}</div>
-    );
+    const inPeriod = sessions ? sessions.filter(inRange(range)) : null;
+    const periodPicker = <Filters range={range} onRange={setRange} />;
 
     return (
         <AdminShell collapsed={collapsed} onToggle={() => setCollapsed(c => !c)} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen}
             sections={sections} footer={footer} crumbs={[venue.name, crumb]} userEmail={user?.email || undefined} userName={venue.name} roleLabel="Venue">
             <div className="adm" style={{ display: 'grid', gap: 18 }}>
-                {view.kind === 'dashboard' && <Dashboard venue={venue} courts={courts} sessions={sessions} period={period} picker={periodPicker} onCourt={id => go({ kind: 'court', id })} />}
-                {view.kind === 'sport' && <Courts venue={venue} sport={view.sport} courts={courts} sessions={sessions} picker={periodPicker} onCourt={id => go({ kind: 'court', id })} />}
-                {view.kind === 'court' && <CourtDetail court={courts.find(c => c.id === view.id)} sessions={sessions} picker={periodPicker} onBack={() => go({ kind: 'sport', sport: courtSport(courts.find(c => c.id === view.id)) })} />}
-                {view.kind === 'leaderboard' && <Board sessions={sessions} picker={periodPicker} />}
+                {view.kind === 'dashboard' && <VenueDashboard venue={venue} courts={courts} sessions={sessions} range={range} picked={picked} onCourt={id => go({ kind: 'court', id })}
+                    filters={<Filters range={range} onRange={setRange} courts={courts} picked={picked} onPick={setPicked} />} />}
+                {view.kind === 'sport' && <Courts venue={venue} sport={view.sport} courts={courts} sessions={inPeriod} picker={periodPicker} onCourt={id => go({ kind: 'court', id })} />}
+                {view.kind === 'court' && <CourtDetail court={courts.find(c => c.id === view.id)} sessions={inPeriod} picker={periodPicker} onBack={() => go({ kind: 'sport', sport: courtSport(courts.find(c => c.id === view.id)) })} />}
+                {view.kind === 'leaderboard' && <Board sessions={inPeriod} picker={periodPicker} />}
             </div>
         </AdminShell>
     );
@@ -113,67 +107,6 @@ const Kpis: React.FC<{ sessions: CourtSession[]; courts: number }> = ({ sessions
         </div>
     );
 };
-
-/** Games per day (or per month for the year view). */
-const Trend: React.FC<{ sessions: CourtSession[]; period: Period }> = ({ sessions, period }) => {
-    const bars = useMemo(() => {
-        const now = new Date();
-        if (period === 'year') {
-            return Array.from({ length: now.getMonth() + 1 }, (_, m) => ({
-                label: new Date(now.getFullYear(), m, 1).toLocaleString([], { month: 'short' }),
-                v: sessions.filter(s => new Date(s.startedAt).getMonth() === m).reduce((a, s) => a + s.games.length, 0),
-            }));
-        }
-        if (period === 'today') {
-            return Array.from({ length: 24 }, (_, h) => ({ label: h % 3 === 0 ? `${h}:00` : '', v: sessions.filter(s => new Date(s.startedAt).getHours() === h).reduce((a, s) => a + s.games.length, 0) }));
-        }
-        const n = period === 'week' ? 7 : 30;
-        return Array.from({ length: n }, (_, i) => {
-            const d = new Date(now); d.setDate(now.getDate() - (n - 1 - i));
-            const k = dayKey(d.getTime());
-            return { label: n === 7 || i % 5 === 0 ? d.toLocaleString([], { day: 'numeric', month: 'short' }) : '', v: sessions.filter(s => dayKey(s.startedAt) === k).reduce((a, s) => a + s.games.length, 0) };
-        });
-    }, [sessions, period]);
-    const max = Math.max(1, ...bars.map(b => b.v));
-    return (
-        <div className="admx-card">
-            <h3 style={{ fontWeight: 800, marginBottom: 14 }}><BarChart3 size={16} style={{ display: 'inline', marginRight: 6 }} />Games {period === 'year' ? 'per month' : period === 'today' ? 'by hour' : 'per day'}</h3>
-            <div className="vp-bars">{bars.map((b, i) => <div key={i} title={`${b.v} game${b.v === 1 ? "" : "s"}`}><i style={{ height: `${(b.v / max) * 100}%` }} /><span>{b.label}</span></div>)}</div>
-        </div>
-    );
-};
-
-const Dashboard: React.FC<{ venue: Venue; courts: VenueCourt[]; sessions: CourtSession[] | null; period: Period; picker: React.ReactNode; onCourt: (id: string) => void }> = ({ venue, courts, sessions, period, picker, onCourt }) => (
-    <>
-        <Head eyebrow={venue.city || 'Venue'} title={<>{venue.name} <span>dashboard</span></>} sub="Every court in one place: how busy they are, who's playing and what's live now." right={picker} />
-        {!sessions ? <Loading /> : (
-            <>
-                <Kpis sessions={sessions} courts={courts.length} />
-                <Trend sessions={sessions} period={period} />
-                <div className="admx-card" style={{ overflowX: 'auto' }}>
-                    <h3 style={{ fontWeight: 800, marginBottom: 8 }}>Courts</h3>
-                    {courts.length === 0 ? <p className="vp-muted">No courts yet. Add them from the Courts menu.</p> : (
-                        <table className="vp-table">
-                            <thead><tr><th>Court</th><th className="num">Hours</th><th className="num">Games</th><th className="num">Bookings</th><th className="num">Players</th><th>Last played</th></tr></thead>
-                            <tbody>{courts.map(c => {
-                                const mine = sessions.filter(s => s.courtId === c.id);
-                                const st = statsOf(mine);
-                                const live = mine.some(s => isSessionActive(s));
-                                return (
-                                    <tr key={c.id} style={{ cursor: 'pointer' }} onClick={() => onCourt(c.id)}>
-                                        <td><span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><span className={`vp-dot ${live ? 'is-live' : ''}`} title={live ? 'In play now' : 'Free'} /><b>{c.courtName}</b></span></td>
-                                        <td className="num">{fmtHours(st.minutes)}</td><td className="num">{st.games}</td><td className="num">{st.sessions}</td><td className="num">{st.players}</td>
-                                        <td className="vp-muted">{st.lastPlayed ? when(st.lastPlayed) : 'Not in this period'}</td>
-                                    </tr>
-                                );
-                            })}</tbody>
-                        </table>
-                    )}
-                </div>
-            </>
-        )}
-    </>
-);
 
 // ---------------------------------------------------------------- courts
 

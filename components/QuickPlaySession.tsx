@@ -7,7 +7,8 @@ import { addPoint } from '../services/scoreEngine';
 import { MatchStatus } from '../types';
 import { ScorecardTemplate } from './ScorecardTemplate';
 import { toPng } from 'html-to-image';
-import { MatchScoringSystem } from './MatchScoringSystem';
+import { SimpleScorer } from '../venue/SimpleScorer';
+import { setScoresOf } from '../venue/venue';
 
 import { WinnerBanner } from './WinnerBanner';
 
@@ -142,6 +143,8 @@ export const QuickPlaySession: React.FC = () => {
     }
     return { t1: [0, 1], t2: [2, 3] };
   };
+
+  const [scoringId, setScoringId] = useState<string | null>(null);
 
   const handleAddMatch = async () => {
     if (!session || !session.players) return;
@@ -403,6 +406,26 @@ export const QuickPlaySession: React.FC = () => {
           </div>
         )}
 
+        {(() => {
+          const match = scoringId && (session.matches || []).find((m: any) => m.matchId === scoringId);
+          if (!match) return null;
+          const names = (idx: number[] | undefined, label: string) => idx?.length ? idx.map(i => String(session.players?.[i]?.fullName || '?').split(/\s+/)[0]) : String(label || '').split(/\s*(?:&|\/)\s*/).filter(Boolean);
+          const saveMatches = async (patch: any) => {
+            const newMatches = session.matches.map((m: any) => m.matchId === match.matchId ? { ...m, ...patch } : m);
+            await updateQuickplaySessionV2(session.id, { matches: newMatches });
+          };
+          return (
+            <SimpleScorer key={match.matchId}
+              title={`Quick Play · Match ${(session.matches || []).indexOf(match) + 1}`}
+              nameA={match.player1} nameB={match.player2}
+              playersA={names(match.team1Players, match.player1)} playersB={names(match.team2Players, match.player2)}
+              score={match.score} goldenPoint={!!session.goldenPoint}
+              onChange={score => saveMatches({ score })}
+              onFinish={async (winner, score) => { await saveMatches({ score, status: MatchStatus.COMPLETED, winner }); setScoringId(null); }}
+              onStop={() => setScoringId(null)} stopLabel="Close" />
+          );
+        })()}
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-4">
             <div className="flex justify-between items-center">
@@ -432,39 +455,28 @@ export const QuickPlaySession: React.FC = () => {
             ) : (
               (session.matches || []).map((match: any) => (
                 <Card key={match.matchId} className="p-4 bg-[#111111] border border-white/5 shadow-lg">
-                  <MatchScoringSystem 
-                      score={match.score}
-                      mode="quickplay"
-                      matchId={match.matchId}
-                      team1Name={match.player1}
-                      team2Name={match.player2}
-                      isMatchEnded={(match.status === MatchStatus.COMPLETED || String(match.status).toUpperCase() === 'FINISHED') || session.status === 'completed'}
-                      onUpdateScore={async (newScore) => {
-                          const newMatches = session.matches.map((m: any) => {
-                              // Quick Play matches end only when the host presses End Match, however many sets they play.
-                              if (m.matchId === match.matchId) return { ...m, score: newScore };
-                              return m;
-                          });
-                          const { updateQuickplaySessionV2 } = await import('../services/storage');
-                          await updateQuickplaySessionV2(session.id, { matches: newMatches });
-                      }}
-                      onEndMatch={async (winner?: 1 | 2) => {
-                          if (winner !== undefined) {
-                              // Only end this specific match
-                              const newMatches = session.matches.map((m: any) => {
-                                  if (m.matchId === match.matchId) {
-                                      return { ...m, status: MatchStatus.COMPLETED, winner };
-                                  }
-                                  return m;
-                              });
-                              const { updateQuickplaySessionV2 } = await import('../services/storage');
-                              await updateQuickplaySessionV2(session.id, { matches: newMatches });
-                          } else {
-                              // Auto end quickplay logic triggered from within match (like 5 sets)
-                              handleEndSession();
-                          }
-                      }}
-                  />
+                  {(() => {
+                    const ended = (match.status === MatchStatus.COMPLETED || String(match.status).toUpperCase() === 'FINISHED') || session.status === 'completed';
+                    const [a, b] = setScoresOf(match.score || {});
+                    const pts = (v: any) => String(v ?? 0);
+                    return (
+                      <div className="flex flex-col gap-3">
+                        <div className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 items-center">
+                          {[{ n: match.player1, sets: a, w: match.winner === 1, p: match.score?.p1Points }, { n: match.player2, sets: b, w: match.winner === 2, p: match.score?.p2Points }].map((t, i) => (
+                            <React.Fragment key={i}>
+                              <span className={`font-[800] text-sm truncate ${t.w ? 'text-[#C6F432]' : 'text-white'}`}>{t.w && <Trophy size={13} className="inline mr-1 -mt-0.5" />}{t.n}</span>
+                              <span className="font-[900] tabular-nums text-white text-right">{t.sets.join('  ') || '0'}{!ended && <span className="ml-3 text-[#4D78FF]">{pts(t.p)}</span>}</span>
+                            </React.Fragment>
+                          ))}
+                        </div>
+                        {!ended && session.status === 'active' && (
+                          <button onClick={() => setScoringId(match.matchId)} className="w-full bg-[#4D78FF] hover:bg-[#3b5bdb] text-white font-[900] uppercase tracking-wider py-3 rounded-xl flex items-center justify-center gap-2 transition-colors text-sm">
+                            <Play size={16} /> Open scorer
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })()}
                   {((match.status === MatchStatus.COMPLETED || String(match.status).toUpperCase() === 'FINISHED') || session.status === 'completed') && (
                       <div className="mt-4 pt-4 border-t border-white/5">
                           <button 

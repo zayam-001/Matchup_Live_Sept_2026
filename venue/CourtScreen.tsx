@@ -7,7 +7,7 @@ import { Logo } from '../components/ui/Logo';
 import { BroadcastMatchCard, FIP_FONT, getBroadcastPalette } from '../components/LiveScoreboard';
 import { MatchStatus, type Match, type Tournament } from '../types';
 import {
-    courtPlayUrl, freshScore, getVenue, isSessionActive, sideTeam, subscribeCourt, subscribeCourtSession, subscribeSession, teamLabel, fmtHours, sessionMinutes,
+    courtPlayUrl, freshScore, getVenue, isSessionActive, sideTeam, subscribeCourt, subscribeCourtSession, subscribeSession, teamLabel, shortName, fmtHours, sessionMinutes,
     type CourtSession, type Venue, type VenueCourt,
 } from './venue';
 
@@ -146,7 +146,7 @@ export const CourtScreen: React.FC<{ courtId: string }> = ({ courtId }) => {
                             </div>
                         ) : (
                             <div className="italic font-bold uppercase text-center leading-[1.05] text-[clamp(30px,7vh,88px)]">
-                                {live.players.map(p => p.name.split(' ')[0]).join(' · ')}
+                                {live.players.map((_, i) => shortName(live, i)).join(' · ')}
                             </div>
                         )}
                         {live.games.length > 0 && <SessionTable s={live} muted={theme.pageMuted} />}

@@ -6,12 +6,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Info, Loader2, Play, Shuffle, Square, Trophy, Users } from 'lucide-react';
 import '../components/admin.css';
 import './venue.css';
-import { MatchScoringSystem } from '../components/MatchScoringSystem';
+import { SimpleScorer } from './SimpleScorer';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
 import { toast } from '../components/Toast';
 import { Shell } from './CourtPlay';
 import {
-    endSession, freshScore, getVenue, isSessionActive, joinAsScorer, saveScore, saveSession, setScoresOf, sideTeam, subscribeSession, teamLabel, winnerOf,
+    endSession, freshScore, getVenue, isSessionActive, joinAsScorer, saveScore, saveSession, setScoresOf, shortName, subscribeSession, teamLabel, winnerOf,
     type CourtSession, type SessionGame, type SessionTeam, type Venue,
 } from './venue';
 
@@ -201,7 +201,6 @@ const Lineup: React.FC<{ s: CourtSession; venue: Venue | null }> = ({ s, venue }
 
 const Scoring: React.FC<{ s: CourtSession }> = ({ s }) => {
     const cur = s.current!;
-    const t1 = sideTeam(s, cur.t1), t2 = sideTeam(s, cur.t2);
     const label1 = teamLabel(s, s.teams[cur.t1]), label2 = teamLabel(s, s.teams[cur.t2]);
     const [failed, setFailed] = useState(false);
 
@@ -211,10 +210,11 @@ const Scoring: React.FC<{ s: CourtSession }> = ({ s }) => {
             setFailed(true);
         });
     };
-    const onEnd = async (winner?: 1 | 2, _history?: unknown, extra?: any) => {
-        const [a, b] = extra?.scores?.a ? [extra.scores.a as number[], extra.scores.b as number[]] : setScoresOf(cur.score);
-        const game: SessionGame = { t1: cur.t1, t2: cur.t2, s1: a, s2: b, winner: winnerOf(cur.score, winner), startedAt: cur.startedAt, endedAt: Date.now() };
-        await saveSession(s.id, { games: [...s.games, game], current: null });
+    const onEnd = async (winner: 1 | 2, score: any) => {
+        const [a, b] = setScoresOf(score);
+        const game: SessionGame = { t1: cur.t1, t2: cur.t2, s1: a, s2: b, winner, startedAt: cur.startedAt, endedAt: Date.now() };
+        try { await saveSession(s.id, { games: [...s.games, game], current: null }); }
+        catch { toast.error("Couldn't save the result", 'Check your connection and tap End game again.'); }
     };
     const abandon = async () => {
         if (!(await confirmDialog({ title: 'Stop this game without a result?', body: "It won't count in anyone's stats.", confirmLabel: 'Stop game', danger: true }))) return;
@@ -222,22 +222,19 @@ const Scoring: React.FC<{ s: CourtSession }> = ({ s }) => {
     };
 
     return (
-        <div className="min-h-[100dvh] bg-[#0b0b0d] p-2 sm:p-4">
-            <MatchScoringSystem
-                key={`${s.id}-${s.games.length}`}
-                score={cur.score}
-                mode="quickplay"
-                matchId={`${s.id}-${s.games.length + 1}`}
-                matchType={`${s.courtName} · Game ${s.games.length + 1}`}
-                team1Name={label1}
-                team2Name={label2}
-                team1={t1}
-                team2={t2}
-                onUpdateScore={onUpdate}
-                onEndMatch={onEnd}
-                onBack={abandon}
-            />
-        </div>
+        <SimpleScorer
+            key={`${s.id}-${s.games.length}`}
+            title={`${s.courtName} · Game ${s.games.length + 1}`}
+            nameA={label1}
+            nameB={label2}
+            playersA={s.teams[cur.t1].players.map(i => shortName(s, i))}
+            playersB={s.teams[cur.t2].players.map(i => shortName(s, i))}
+            score={cur.score}
+            goldenPoint={s.goldenPoint}
+            onChange={onUpdate}
+            onFinish={onEnd}
+            onStop={abandon}
+        />
     );
 };
 

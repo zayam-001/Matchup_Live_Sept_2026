@@ -22,12 +22,17 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, onTabChange
   const [isSpotlightOpen, setIsSpotlightOpen] = useState(false);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
 
+  // Tournaments are only for the search palette: load them when it first opens, not on every page
+  // (the full list with teams is the heaviest read on the site).
+  const [searchUsed, setSearchUsed] = useState(false);
+  useEffect(() => { if (isSpotlightOpen) setSearchUsed(true); }, [isSpotlightOpen]);
   useEffect(() => {
+    if (!searchUsed) return;
     const unsub = subscribeToTournaments((list) => {
       setTournaments(list || []);
     });
     return () => unsub();
-  }, []);
+  }, [searchUsed]);
 
   // Keyboard shortcut listener for Cmd+K / Ctrl+K
   useEffect(() => {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, lazy, Suspense } from 'react';
+import React, { useState, useEffect, lazy, Suspense, useRef } from 'react';
 import { BootSplash } from './components/BootSplash';
 import { Layout } from './components/ui/Layout';
 import { PublicLanding } from './components/PublicLanding';
@@ -70,11 +70,18 @@ const App: React.FC = () => {
   const [quickCode, setQuickCode] = useState<string | undefined>();
   const [courtRef, setCourtRef] = useState<string | undefined>();
 
+  // The route guard reads sign-in state from this ref, not from the effect's closure: right after a
+  // login the hashchange can fire before React re-runs the effect, and a stale "signed out" sent people
+  // back to the login page (they then had to pick Dashboard from the menu).
+  const authRef = useRef({ isAuthenticated, adminAuthenticated, refereeAuthenticated });
+  authRef.current = { isAuthenticated: isAuthenticated || authRef.current.isAuthenticated && !!auth?.currentUser, adminAuthenticated, refereeAuthenticated };
+
   // Hash-based routing with role guards
   useEffect(() => {
     if (loading) return;
 
     const handleHashChange = () => {
+      const { isAuthenticated, adminAuthenticated, refereeAuthenticated } = authRef.current;
       // Map pathnames to hash routes for compatibility with QR codes or direct links
       const currentPath = window.location.pathname;
       const urlParams = window.location.search; // keep the query params
@@ -265,6 +272,10 @@ const App: React.FC = () => {
   };
 
   const handleAuthSuccess = (role: 'player' | 'admin' | 'referee', tournamentId?: string) => {
+    // Mark the role signed in before the hash changes, so the guard lets the portal open straight away.
+    if (auth?.currentUser) authRef.current.isAuthenticated = true;
+    if (role === 'admin') authRef.current.adminAuthenticated = true;
+    if (role === 'referee') authRef.current.refereeAuthenticated = true;
     if (role === 'player') {
       const redirect = sessionStorage.getItem('postAuthRedirect');
       if (redirect) {
@@ -354,6 +365,7 @@ const App: React.FC = () => {
       {activeTab === 'auth-player' && <Auth initialMode="player" onAuthSuccess={handleAuthSuccess} />}
       {activeTab === 'auth-admin' && <Auth initialMode="operations" tournamentId={refereeTournamentId} onAuthSuccess={handleAuthSuccess} />}
       {/* One player portal for padel and futsal. */}
+      {(activeTab === 'player' || activeTab === 'player-futsal') && !user && <BootSplash />}
       {(activeTab === 'player' || activeTab === 'player-futsal') && isAuthenticated && user && (
         <FutsalPortal key={activeTab} account={user as any} onNavigate={handleTabChange} onLogout={handleLogout} initialPage={activeTab === 'player-futsal' ? 'overview' : 'home'} />
       )}

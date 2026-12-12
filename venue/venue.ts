@@ -291,8 +291,16 @@ export const loadPlayerSessions = async (email: string): Promise<{ key: string; 
 
 // ---------------------------------------------------------------- teams + results
 
+/** A player's short name: the first name, plus the surname's initial when two players share it. */
+export const shortName = (s: Pick<CourtSession, 'players'>, i: number) => {
+    const full = s.players[i]?.name.trim() || '?';
+    const [first, ...rest] = full.split(/\s+/);
+    const clash = s.players.some((p, j) => j !== i && p.name.trim().split(/\s+/)[0].toLowerCase() === first.toLowerCase());
+    return clash ? (rest.length ? `${first} ${rest[rest.length - 1][0].toUpperCase()}.` : full) : first;
+};
+
 export const teamLabel = (s: Pick<CourtSession, 'players'>, t?: SessionTeam) =>
-    t ? t.players.map(i => s.players[i]?.name.split(' ')[0] || '?').join(' & ') : '';
+    t ? t.players.map(i => shortName(s, i)).join(' & ') : '';
 
 /** The two sides as the broadcast and referee screens expect them. */
 export const sideTeam = (s: CourtSession, i: number) => {
