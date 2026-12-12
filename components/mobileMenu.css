@@ -19,8 +19,13 @@
 .mm__link small { flex: 0 0 auto; min-width: 22px; color: #FF8A5B; font-size: 12px; font-weight: 800; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
 .mm__link span { flex: 1; min-width: 0; font-family: 'Barlow Condensed', 'Space Grotesk', sans-serif; font-size: clamp(30px, 9.5vw, 42px); font-style: italic; font-weight: 800; line-height: 1.1; letter-spacing: .01em; text-transform: uppercase; }
 .mm__link svg { flex: 0 0 auto; color: rgba(255, 255, 255, .35); transition: transform .25s ease, color .25s ease; }
-.mm__link:hover, .mm__link:focus-visible { color: #FF8A5B; padding-left: 8px; outline: none; }
-.mm__link:hover svg, .mm__link:focus-visible svg { color: #FF8A5B; transform: translate(2px, -2px); }
+/* Hover only on real pointers: on phones a tap leaves :hover stuck on the link. */
+.mm__link:focus-visible { color: #FF8A5B; padding-left: 8px; outline: none; }
+.mm__link:focus-visible svg { color: #FF8A5B; transform: translate(2px, -2px); }
+@media (hover: hover) {
+  .mm__link:hover { color: #FF8A5B; padding-left: 8px; }
+  .mm__link:hover svg { color: #FF8A5B; transform: translate(2px, -2px); }
+}
 
 .mm__actions { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 8px; }
 .mm__btn { min-height: 54px; border-radius: 999px; font-size: 16px; font-weight: 800; transition: transform .2s ease, filter .2s ease; }

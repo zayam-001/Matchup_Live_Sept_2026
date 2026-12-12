@@ -69,10 +69,12 @@ export function MobilePillMenu({ items }: FloatingMenuProps) {
               role="dialog"
               aria-modal="true"
               aria-label="Menu"
-              initial={reduce ? { opacity: 0 } : { clipPath: "circle(0% at calc(100% - 40px) 40px)" }}
-              animate={reduce ? { opacity: 1 } : { clipPath: "circle(150% at calc(100% - 40px) 40px)" }}
-              exit={reduce ? { opacity: 0 } : { clipPath: "circle(0% at calc(100% - 40px) 40px)" }}
-              transition={{ duration: reduce ? 0.15 : 0.6, ease }}
+              // Fade + slide rather than an animated clip-path: iOS Safari can stop repainting a clip-path
+              // part-way, leaving the page showing through the bottom of the menu.
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: -16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -16 }}
+              transition={{ duration: reduce ? 0.15 : 0.35, ease }}
             >
               <div className="mm__glow" aria-hidden="true" />
               <div className="mm__bar">
