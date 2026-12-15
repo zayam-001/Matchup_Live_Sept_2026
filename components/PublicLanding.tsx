@@ -254,6 +254,8 @@ export const PublicLanding: React.FC<{ onNavigate: (tab: string) => void }> = ({
           <button type="button" onClick={() => onNavigate('live')}>Spectator Mode</button>
           <a href="#clubs" onClick={e => scrollTo(e, 'clubs')}>Clubs</a>
           <a href="#community" onClick={e => scrollTo(e, 'community')}>Community</a>
+          {/* TEMP: demo link to The Turf Court 1 screen; remove after the demo */}
+          <a href="#court/4uwWrt4256QpVcERigzW">Court Screen</a>
         </div>
         <div className="h-nav__actions">
           <button type="button" className="h-nav__login" onClick={() => onNavigate('auth-player')}>Log in</button>
@@ -267,6 +269,7 @@ export const PublicLanding: React.FC<{ onNavigate: (tab: string) => void }> = ({
             { label: 'Spectator Mode', onClick: () => onNavigate('live') },
             { label: 'Clubs', href: '#clubs' },
             { label: 'Community', href: '#community' },
+            { label: 'Court Screen', onClick: () => { window.location.hash = 'court/4uwWrt4256QpVcERigzW'; } }, // TEMP: demo, remove later
             { label: 'Log in', onClick: () => onNavigate('auth-player'), variant: 'ghost' },
             { label: 'Start playing', onClick: () => goSignup(), variant: 'primary' },
           ]} />
