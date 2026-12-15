@@ -2,6 +2,26 @@ import path from 'path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import postcss from 'postcss';
+import cascadeLayers from '@csstools/postcss-cascade-layers';
+import presetEnv from 'postcss-preset-env';
+
+// Venue LCD screens run old TV browsers (Samsung/LG built-ins are often Chrome 60-90). Tailwind v4
+// puts every utility inside @layer and uses oklch/color-mix, which those browsers drop entirely, so
+// the final CSS is flattened and downlevelled here, after Tailwind has generated it.
+const OLD_TV = ['chrome >= 61', 'safari >= 12', 'firefox >= 78', 'samsung >= 9'];
+const legacyCss = () => ({
+    name: 'legacy-tv-css',
+    apply: 'build' as const,
+    async generateBundle(_: unknown, bundle: Record<string, any>) {
+        for (const f of Object.values(bundle)) {
+            if (f.type !== 'asset' || !f.fileName.endsWith('.css')) continue;
+            const out = await postcss([cascadeLayers(), presetEnv({ browsers: OLD_TV, stage: 2, features: { 'cascade-layers': false } })])
+                .process(String(f.source), { from: undefined });
+            f.source = out.css;
+        }
+    },
+});
 
 export default defineConfig(() => {
     return {
@@ -15,8 +35,10 @@ export default defineConfig(() => {
       },
       plugins: [
         react(),
-        tailwindcss()
+        tailwindcss(),
+        legacyCss()
       ],
+      build: { target: ['es2019', 'chrome61', 'safari12'], cssTarget: ['chrome61', 'safari12'] },
       resolve: {
         alias: {
           '@': path.resolve(__dirname, '.'),
