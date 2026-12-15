@@ -113,7 +113,9 @@ export const CourtScreen: React.FC<{ courtId: string }> = ({ courtId }) => {
                     )}
                 </div>
                 <div className="text-center min-w-0">
-                    <div className="italic font-bold uppercase tracking-tight truncate leading-[1.1] px-[0.2em] text-[clamp(22px,5.4vh,72px)]">{court.courtName}</div>
+                    {court.logoUrl
+                        ? <div className="inline-flex items-center justify-center rounded-[1.2vh] bg-white px-[1.6vw] py-[1.2vh]"><img src={court.logoUrl} alt={court.courtName} className="h-[clamp(28px,5.4vh,68px)] w-auto max-w-[32vw] object-contain" /></div>
+                        : <div className="italic font-bold uppercase tracking-tight truncate leading-[1.1] px-[0.2em] text-[clamp(22px,5.4vh,72px)]">{court.courtName}</div>}
                     {venue?.name && <div className="mt-[0.6vh] text-[clamp(10px,1.5vh,18px)] font-bold tracking-[0.35em] uppercase truncate" style={{ color: theme.pageMuted }}>{venue.name}</div>}
                 </div>
                 <div className="flex flex-col items-end gap-[0.8vh]">

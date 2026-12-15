@@ -36,6 +36,8 @@ export interface VenueCourt {
     id: string;
     venueId: string;
     courtName: string;
+    /** Optional sponsor logo shown on the court screen in place of the court name. */
+    logoUrl?: string;
     sportType?: string;
     order?: number;
     archived?: boolean;
