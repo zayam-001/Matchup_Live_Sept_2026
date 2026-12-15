@@ -87,7 +87,11 @@ export const CourtScreen: React.FC<{ courtId: string }> = ({ courtId }) => {
     const left = live?.endsAt ? live.endsAt - now : null;
     const chip = { background: theme.chipBg, borderColor: theme.chipBorder };
 
-    if (court === undefined) return <div className="fixed inset-0" style={{ background: theme.pageBg }} />;
+    if (court === undefined) return (
+        <div className="fixed inset-0 flex items-center justify-center" style={{ background: theme.pageBg, color: theme.pageMuted, fontFamily: font }}>
+            <div className="font-bold uppercase tracking-[0.3em] text-[clamp(14px,2.6vh,30px)]">Connecting to Matchup…</div>
+        </div>
+    );
     if (!court || court.archived) {
         return (
             <div className={`fixed inset-0 flex items-center justify-center text-center p-8 ${upright}`} style={{ background: theme.pageBg, color: theme.pageText, fontFamily: font }}>

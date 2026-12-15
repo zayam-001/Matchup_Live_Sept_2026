@@ -28,6 +28,46 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=Poppins:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" crossorigin="anonymous">
+    <script>
+      // Old TV browsers (Chrome < 79) drop inline sizes that use min()/max()/clamp() or container
+      // units (cqw/cqh). For those browsers only, resolve them to px against the viewport.
+      (function () {
+        var test = location.search.indexOf('tvtest') >= 0;
+        try { if (!test && window.CSS && CSS.supports && CSS.supports('width', 'min(1px, 2px)') && CSS.supports('width', '1cqw')) return; } catch (e) {}
+        var MATH = /(^|[^a-z-])(clamp|min|max)\(|\dcq(w|h|min|max)\b/i;
+        function px(t) {
+          var W = innerWidth, H = innerHeight, m = /^(-?[\d.]+)(px|vw|vh|vmin|vmax|cqw|cqh|cqmin|cqmax|rem|em)?$/.exec(t.trim());
+          if (!m) return null; var n = parseFloat(m[1]), u = (m[2] || 'px').replace('cq', 'v');
+          return u === 'px' ? n : u === 'vw' ? n * W / 100 : u === 'vh' ? n * H / 100 : u === 'vmin' ? n * Math.min(W, H) / 100 : u === 'vmax' ? n * Math.max(W, H) / 100 : n * 16;
+        }
+        function args(s) { var out = [], d = 0, cur = ''; for (var i = 0; i < s.length; i++) { var c = s[i]; if (c === '(') d++; if (c === ')') d--; if (c === ',' && !d) { out.push(cur); cur = ''; } else cur += c; } out.push(cur); return out; }
+        function evalExpr(t) {
+          t = t.trim(); var m = /^(clamp|min|max)\(([\s\S]*)\)$/i.exec(t);
+          if (!m) return px(t);
+          var v = args(m[2]).map(evalExpr); if (v.some(function (x) { return x === null; })) return null;
+          var f = m[1].toLowerCase(); return f === 'min' ? Math.min.apply(0, v) : f === 'max' ? Math.max.apply(0, v) : Math.max(v[0], Math.min(v[1], v[2]));
+        }
+        function fix(val) {
+          if (typeof val !== 'string' || !MATH.test(val)) return val;
+          var out = '', i = 0;
+          while (i < val.length) {
+            var m = /(clamp|min|max)\(/i.exec(val.slice(i));
+            if (!m || /[a-z-]/i.test(val[i + m.index - 1] || '')) { if (!m) { out += val.slice(i); break; } out += val.slice(i, i + m.index + m[0].length); i += m.index + m[0].length; continue; }
+            var s = i + m.index, d = 0, e = s + m[1].length;
+            for (; e < val.length; e++) { if (val[e] === '(') d++; if (val[e] === ')' && --d === 0) break; }
+            var r = evalExpr(val.slice(s, e + 1)); out += val.slice(i, s) + (r === null ? val.slice(s, e + 1) : r.toFixed(2) + 'px'); i = e + 1;
+          }
+          return out.replace(/(-?[\d.]+)cq(w|h|min|max)\b/g, function (_, n, u) { return n + 'v' + u; });
+        }
+        if (test) window.__tvfix = fix;
+        var P = CSSStyleDeclaration.prototype, sp = P.setProperty;
+        P.setProperty = function (k, v, pr) { return sp.call(this, k, fix(v), pr); };
+        ['width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight', 'fontSize', 'lineHeight', 'padding', 'paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight', 'margin', 'marginTop', 'marginBottom', 'marginLeft', 'marginRight', 'gap', 'rowGap', 'columnGap', 'gridGap', 'gridTemplateColumns', 'gridTemplateRows', 'top', 'left', 'right', 'bottom', 'borderRadius', 'borderWidth', 'letterSpacing', 'flexBasis', 'transform', 'boxShadow'].forEach(function (k) {
+          var d = Object.getOwnPropertyDescriptor(P, k); if (!d || !d.set) return;
+          Object.defineProperty(P, k, { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) { d.set.call(this, fix(v)); } });
+        });
+      })();
+    </script>
     <style>
       /* Custom scrollbar for dark theme */
       ::-webkit-scrollbar {
