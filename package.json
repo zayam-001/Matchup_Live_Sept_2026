@@ -41,10 +41,12 @@
     "@types/node": "22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-legacy": "^6.1.1",
     "@vitejs/plugin-react": "5.0.0",
     "postcss": "^8.5.35",
     "postcss-preset-env": "^11.6.3",
     "tailwindcss": "^4.2.1",
+    "terser": "^5.51.4",
     "ts-node": "^10.9.2",
     "typescript": "5.8.2",
     "vite": "6.2.0"

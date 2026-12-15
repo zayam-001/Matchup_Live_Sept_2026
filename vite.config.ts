@@ -2,6 +2,7 @@ import path from 'path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import legacy from '@vitejs/plugin-legacy';
 import postcss from 'postcss';
 import cascadeLayers from '@csstools/postcss-cascade-layers';
 import presetEnv from 'postcss-preset-env';
@@ -36,9 +37,11 @@ export default defineConfig(() => {
       plugins: [
         react(),
         tailwindcss(),
-        legacyCss()
+        legacyCss(),
+        // TV browsers without ES-module support get a transpiled, polyfilled nomodule bundle.
+        legacy({ targets: ['chrome >= 47', 'samsung >= 4', 'safari >= 10', 'firefox >= 60'], modernPolyfills: true })
       ],
-      build: { target: ['es2019', 'chrome61', 'safari12'], cssTarget: ['chrome61', 'safari12'] },
+      build: { cssTarget: ['chrome61', 'safari12'] },
       resolve: {
         alias: {
           '@': path.resolve(__dirname, '.'),
