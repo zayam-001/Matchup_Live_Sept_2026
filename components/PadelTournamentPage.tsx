@@ -1,13 +1,13 @@
-// Public padel tournament page (#tournament/<slug>), in the same look as the futsal/football one (IBA
-// Champions League): overview, matches, standings, bracket and teams, with Watch Live and live scores.
+// Public padel tournament page (#tournament/<slug>), in the same look as registration (register.css):
+// overview, matches, standings, bracket and teams, with Watch Live and live scores.
 // Registration has its own page (#register/<slug>); this one links to it while entries are open.
 import React, { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, ChevronRight, MapPin, Share2, Trophy } from 'lucide-react';
+import { ArrowRight, Calendar, ChevronRight, MapPin, Share2, Trophy, Users } from 'lucide-react';
 import { collection, getDocs, limit, query, where } from 'firebase/firestore';
 import { db, isMatchInCategory, isTeamInCategory } from '../services/storage';
 import { useTournamentDoc } from '../hooks/useTournamentDoc';
 import { useTournamentMatches } from '../hooks/useTournamentMatches';
-import type { Match, Team, Tournament } from '../types';
+import { SponsorTier, type Match, type Team, type Tournament } from '../types';
 import { MatchupLogo } from './MatchupLogo';
 import { CountryFlag } from './CountrySelect';
 import { SpectatorBracket, bracketMatches } from './SpectatorBracket';
@@ -17,8 +17,8 @@ import { isFipTournament, getPointsSystem } from '../lib/pointsSystems';
 import { isTournamentFinished } from '../lib/lifecycle';
 import { isByeMatch, isByeTeam } from '../lib/byes';
 import { fullSurname } from '../lib/nameDisplay';
-import '../futsal/futsal.css';
 import './spectator.css';
+import './register.css';
 import './padelpage.css';
 
 const TABS = [
@@ -50,7 +50,7 @@ const isDone = (m: Match) => ['COMPLETED', 'FINISHED'].includes(String(m.status)
 const whenOf = (m: Match) => (m as any).scheduledTime || (m as any).scheduledAt || '';
 const timeText = (v: string) => { const d = new Date(v); return isNaN(+d) ? 'TBC' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
 const dateText = (v: string) => { const d = new Date(v); return isNaN(+d) ? '' : d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }); };
-const range = (t: Tournament) => [t.startDate, t.endDate].filter(Boolean).map(d => new Date(String(d)).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })).filter((v, i, a) => a.indexOf(v) === i).join(' – ');
+const range = (t: Tournament) => [t.startDate, t.endDate].filter(Boolean).map(d => new Date(String(d))).filter(d => !isNaN(+d)).map(d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })).filter((v, i, a) => a.indexOf(v) === i).join(' – ');
 
 /** A pair's two players, with flags: "NUNES Gustavo" style for FIP events, full names otherwise. */
 const PairNames = ({ team, fallback, fip, flags }: { team?: Team; fallback?: string; fip: boolean; flags: boolean }) => {
@@ -64,7 +64,7 @@ const PairNames = ({ team, fallback, fip, flags }: { team?: Team; fallback?: str
                 return (
                     <span key={i} className="pt-pair__p">
                         {flags && p.country && <CountryFlag code={p.country} className="w-5 h-[14px] rounded-[2px]" />}
-                        {fip ? <><b>{last}</b> {first}</> : <b>{p.name}</b>}
+                        {fip ? <><b>{last}</b> <span>{first}</span></> : <b>{p.name}</b>}
                     </span>
                 );
             })}
@@ -85,8 +85,8 @@ const MatchRow = ({ m, t, teams }: { m: Match; t: Tournament; teams: Team[] }) =
         </span>
     );
     return (
-        <a className={`fx-match pt-match ${live ? 'is-live' : ''}`} href={`#live/${t.slug || t.id}`}>
-            <span className="fx-match__when">
+        <a className={`pt-match ${live ? 'is-live' : ''}`} href={`#live/${t.slug || t.id}`}>
+            <span className="pt-match__when">
                 <b>{whenOf(m) ? timeText(whenOf(m)) : 'TBC'}</b>
                 <span>{m.court || ''}</span>
                 <span>{m.roundName || ''}</span>
@@ -95,8 +95,8 @@ const MatchRow = ({ m, t, teams }: { m: Match; t: Tournament; teams: Team[] }) =
                 <span className={`pt-match__row ${won2 ? 'is-lost' : ''}`}><PairNames team={t1} fallback={m.team1Name} fip={fip} flags={flags} />{(live || done) && sets(s1, s2, m.score?.p1Games)}</span>
                 <span className={`pt-match__row ${won1 ? 'is-lost' : ''}`}><PairNames team={t2} fallback={m.team2Name} fip={fip} flags={flags} />{(live || done) && sets(s2, s1, m.score?.p2Games)}</span>
             </span>
-            <span className="pt-match__state">{live ? <span className="fx-pill fx-pill--live">Live</span> : done ? <span className="fx-pill">Final</span> : <small>{whenOf(m) ? dateText(whenOf(m)) : ''}</small>}</span>
-            <ChevronRight size={18} className="fx-match__go" aria-hidden="true" />
+            <span className="pt-match__state">{live ? <span className="rg-pill pt-pill--live"><i />Live</span> : done ? <span className="rg-pill rg-pill--muted">Final</span> : <small>{whenOf(m) ? dateText(whenOf(m)) : ''}</small>}</span>
+            <ChevronRight size={18} className="pt-match__go" aria-hidden="true" />
         </a>
     );
 };
@@ -118,8 +118,8 @@ export const PadelTournamentPage: React.FC<{ id: string }> = ({ id: key }) => {
     const played = catMatches.filter((m: Match) => !isByeMatch(m, t?.teams || []));
     const teams: Team[] = (t?.teams || []).filter((x: Team) => !isByeTeam(x) && (!cat || isTeamInCategory(x, cat.id, t)) && String(x.status).toUpperCase() === 'ACCEPTED');
 
-    if (loading || !id) return <div className="fx"><div className="fx__sky" /><div className="fx__body"><div className="fx-wrap"><div className="fx-empty"><b>Loading…</b></div></div></div></div>;
-    if (!t) return <div className="fx"><div className="fx__sky" /><div className="fx__body"><div className="fx-wrap"><div className="fx-empty"><b>Tournament not found</b>It may have been renamed or removed.</div></div></div></div>;
+    if (loading || !id) return <div className="rg"><div className="rg-page"><div className="rg-empty">Loading tournament…</div></div></div>;
+    if (!t) return <div className="rg"><div className="rg-page"><div className="rg-empty"><b>Tournament not found</b>It may have been renamed or removed.<a className="rg-btn rg-btn--ghost" href="#register">All tournaments</a></div></div></div>;
 
     const fip = isFipTournament(t as any);
     const finished = isTournamentFinished(t, matches);
@@ -131,11 +131,18 @@ export const PadelTournamentPage: React.FC<{ id: string }> = ({ id: key }) => {
     const champion = finalMatch && isDone(finalMatch) && /final/i.test(finalMatch.roundName || '') && !/semi|quarter/i.test(finalMatch.roundName || '') ? teams.find(x => x.id === finalMatch.winnerTeamId) : undefined;
     const pureKnockout = /ELIMINATION|KNOCKOUT/i.test(String(cat?.format || t.format || '')) && !/GROUP/i.test(String(cat?.format || t.format || ''));
     const visible = TABS.filter(x => (x.id !== 'bracket' || ko.length > 0) && (x.id !== 'standings' || !pureKnockout));
-    const registrationOpen = !finished && (String(t.status).toUpperCase() === 'REGISTRATION' || (!!t.registrationDeadline && new Date(t.registrationDeadline) > new Date()));
+    // Entries close at the deadline; with none set, they stay open until the tournament starts.
+    const closes = new Date(t.registrationDeadline || t.startDate || '');
+    const registrationOpen = !finished && !['DRAFT', 'COMPLETED', 'RETIRED'].includes(String(t.status).toUpperCase()) && (String(t.status).toUpperCase() === 'REGISTRATION' || closes > new Date());
     const streams = tournamentStreams(t).length > 0;
     const tierId = [(t as any).rankingTier, (t as any).pointsSystem].find((x: any) => String(x || '').startsWith('fip'));
     const tier = fip ? getPointsSystem(tierId).label : 'Padel';
     const courts = [...new Set(played.map((m: Match) => m.court).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true })) as string[];
+    const banner = cat?.bannerUrl || t.bannerUrl;
+    const titleSponsor = t.sponsors?.find((x: any) => x && typeof x !== 'string' && x.tier === SponsorTier.TITLE) as any;
+    const doneCount = played.filter(isDone).length;
+    const prize = Number(cat?.prizeMoney || t.prizeMoney) || 0;
+    const slug = t.slug || t.id;
     const share = async () => {
         const url = `${window.location.origin}/#tournament/${t.slug || t.id}`;
         try {
@@ -145,99 +152,99 @@ export const PadelTournamentPage: React.FC<{ id: string }> = ({ id: key }) => {
     };
 
     return (
-        <div className="fx">
-            <div className="fx__sky" aria-hidden="true" />
-            <div className="fx__body">
-                <header className="fx-top">
-                    <div className="fx-wrap fx-top__in">
-                        <a className="fx-brand" href={`#tournament/${t.slug || t.id}`} aria-label="Tournament details"><MatchupLogo className="h-6 w-auto" /><span className="fx-brand__tag">Padel</span></a>
-                        <nav className="fx-nav" aria-label="Sections">
-                            <a href={`#live/${t.slug || t.id}`}>Live scores</a>
-                            <a href="#landing">Match Up home</a>
-                        </nav>
-                    </div>
-                </header>
-                <div className="fx-wrap">
-                    <header className="fx-thead fx-thead--compact pt-head">
-                        <div className="fx-thead__row">
-                            <div>
-                                <span className="fx-eyebrow">{tier}{t.city ? ` · ${t.city}` : ''}</span>
-                                <h1 className="fx-silver fx-thead__title">{t.name}</h1>
-                                <div className="fx-thead__meta">
-                                    {range(t) && <span className="fx-pill"><CalendarDays size={13} />{range(t)}</span>}
-                                    {t.venue && <span className="fx-pill"><MapPin size={13} />{t.venue}</span>}
-                                    {live.length > 0 && <span className="fx-pill fx-pill--live">{live.length} live</span>}
-                                    {finished && <span className="fx-pill">Finished</span>}
-                                </div>
-                            </div>
-                            <div className="fx-row">
-                                {registrationOpen && <a className="fx-btn fx-btn--primary" href={`#register/${t.slug || t.id}`}>Register a team</a>}
-                                {streams && <button type="button" className="fx-btn pt-btn--live" onClick={() => setWatching(true)}><span className="spx-btn__dot" />Watch Live</button>}
-                                <a className="fx-btn" href={`#live/${t.slug || t.id}`}>Live scores</a>
-                                <button type="button" className="fx-btn" onClick={share}><Share2 />{copied ? 'Link copied' : 'Share'}</button>
-                            </div>
+        <div className="rg">
+            <header className="pt-top">
+                <div className="pt-top__in">
+                    <a className="pt-brand" href="#landing" aria-label="Match Up home"><MatchupLogo className="h-6 w-auto" /></a>
+                    <nav className="pt-nav" aria-label="Site">
+                        <a href="#register">All tournaments</a>
+                        <a href={`#live/${slug}`}>Live scores</a>
+                    </nav>
+                </div>
+            </header>
+            <div className="rg-page pt-page">
+                <section className="rg-hero">
+                    {banner && <img className="rg-hero__img" src={banner} alt="" />}
+                    {titleSponsor?.logo && <img className="rg-hero__sponsor" src={titleSponsor.logo} alt="Title sponsor" />}
+                    <div className="rg-hero__inner">
+                        <div className="rg-hero__tags">
+                            {live.length > 0 && <span className="rg-pill pt-pill--live"><i />{live.length} live</span>}
+                            {registrationOpen && <span className="rg-pill rg-pill--hot">Registration open</span>}
+                            {finished && <span className="rg-pill">Finished</span>}
+                            <span className="rg-pill">{tier}</span>
                         </div>
-                        {cats.length > 1 && (
-                            <div className="fx-chips" style={{ marginTop: 18 }} role="group" aria-label="Category">
-                                {cats.map((c: any) => <button key={c.id} type="button" className={`fx-chip ${c.id === cat?.id ? 'is-on' : ''}`} aria-pressed={c.id === cat?.id} onClick={() => setCatId(c.id)}>{c.name}</button>)}
-                            </div>
-                        )}
-                    </header>
-
-                    <div className="fx-sticky-tabs">
-                        <nav className="fx-tabs" aria-label="Sections">
-                            {visible.map(x => <button key={x.id} type="button" className={tab === x.id ? 'is-on' : ''} aria-current={tab === x.id ? 'page' : undefined} onClick={() => setTab(x.id)}>{x.label}</button>)}
-                        </nav>
+                        <h1 className="rg-hero__title">{t.name}</h1>
+                        <div className="rg-hero__sub">
+                            {(t.venue || t.city) && <span><MapPin size={15} />{[t.venue, t.city].filter(Boolean).join(' · ')}</span>}
+                            {range(t) && <span><Calendar size={15} />{range(t)}</span>}
+                            {t.organizer && <span><Users size={15} />By {t.organizer}</span>}
+                        </div>
+                        <div className="pt-actions">
+                            {registrationOpen && <a className="rg-btn rg-btn--primary" href={`#register/${slug}`}>Register a team <ArrowRight size={16} /></a>}
+                            {streams && <button type="button" className="rg-btn pt-btn--live" onClick={() => setWatching(true)}><span className="spx-btn__dot" />Watch Live</button>}
+                            <a className={`rg-btn ${registrationOpen || streams ? 'rg-btn--ghost' : 'rg-btn--primary'}`} href={`#live/${slug}`}>Live scores</a>
+                            <button type="button" className="rg-btn rg-btn--ghost" onClick={share}><Share2 size={16} />{copied ? 'Link copied' : 'Share'}</button>
+                        </div>
                     </div>
+                </section>
 
-                    <main style={{ paddingBottom: 60 }}>
+                <div className="rg-stats pt-stats">
+                    <div className="rg-stat"><small>Format</small><b className="pt-cap">{String(cat?.format || t.format || '').replace(/_/g, ' ').toLowerCase() || '—'}</b></div>
+                    <div className="rg-stat"><small>Pairs</small><b>{teams.length}</b></div>
+                    <div className="rg-stat"><small>Matches played</small><b>{doneCount} / {played.length}</b>{played.length > 0 && <div className="rg-bar"><i style={{ width: `${(doneCount / played.length) * 100}%` }} /></div>}</div>
+                    {prize > 0 && <div className="rg-stat rg-stat--prize"><small>Prize money</small><b>{t.currency || 'PKR'} {prize.toLocaleString('en-PK')}</b></div>}
+                    {courts.length > 0 && <div className="rg-stat"><small>Courts</small><b>{courts.length}</b></div>}
+                </div>
+
+                {cats.length > 1 && (
+                    <div className="pt-chips" role="group" aria-label="Category">
+                        {cats.map((c: any) => <button key={c.id} type="button" className={`pt-chip ${c.id === cat?.id ? 'is-on' : ''}`} aria-pressed={c.id === cat?.id} onClick={() => { setCatId(c.id); setCourt(''); setTab('overview'); }}>{c.name}</button>)}
+                    </div>
+                )}
+
+                <div className="pt-sticky">
+                    <nav className="pt-tabs" aria-label="Sections">
+                        {visible.map(x => <button key={x.id} type="button" className={tab === x.id ? 'is-on' : ''} aria-current={tab === x.id ? 'page' : undefined} onClick={() => setTab(x.id)}>{x.label}</button>)}
+                    </nav>
+                </div>
+
+                <main>
                         {tab === 'overview' && (
                             <>
                                 {champion && (
-                                    <section className="fx-section">
-                                        <div className="fx-card fx-card--pad" style={{ display: 'flex', alignItems: 'center', gap: 18, borderColor: 'rgba(242,207,114,.45)' }}>
-                                            <Trophy className="fx-gold-ic" />
-                                            <div style={{ flex: 1, minWidth: 0 }}>
-                                                <span className="fx-eyebrow" style={{ color: 'var(--fx-gold)' }}>{cat?.name || ''} champions</span>
-                                                <h2 className="fx-silver" style={{ fontSize: 'clamp(24px,4.4vw,40px)', marginTop: 6 }}><PairNames team={champion} fip={fip} flags={!!t.showNationFlags} /></h2>
-                                            </div>
+                                    <section className="pt-champ">
+                                        <span className="pt-champ__icon"><Trophy size={30} /></span>
+                                        <div>
+                                            <small>{cat?.name || ''} champions</small>
+                                            <h2><PairNames team={champion} fip={fip} flags={!!t.showNationFlags} /></h2>
                                         </div>
                                     </section>
                                 )}
                                 {live.length > 0 && (
-                                    <section className="fx-section">
-                                        <div className="fx-section__head"><h2>Live</h2>{streams && <button type="button" className="fx-link" onClick={() => setWatching(true)}>Watch live video →</button>}</div>
-                                        <div className="fx-matches">{live.map((m: Match) => <MatchRow key={m.id} m={m} t={t} teams={t.teams || []} />)}</div>
+                                    <section className="pt-block">
+                                        <div className="pt-block__head"><h2>Live now</h2>{streams && <button type="button" className="pt-link" onClick={() => setWatching(true)}>Watch live video <ArrowRight size={14} /></button>}</div>
+                                        <div className="pt-matches">{live.map((m: Match) => <MatchRow key={m.id} m={m} t={t} teams={t.teams || []} />)}</div>
                                     </section>
                                 )}
-                                <div className="fx-grid2" style={{ alignItems: 'start' }}>
-                                    <section className="fx-section" style={{ marginTop: live.length ? 0 : 34 }}>
-                                        <div className="fx-section__head"><h2>Up next</h2><button type="button" className="fx-link" onClick={() => setTab('matches')}>All matches →</button></div>
-                                        {upcoming.length ? <div className="fx-matches">{upcoming.map((m: Match) => <MatchRow key={m.id} m={m} t={t} teams={t.teams || []} />)}</div> : <div className="fx-empty"><b>Nothing scheduled</b>Check back when the order of play is out.</div>}
+                                <div className="pt-cols">
+                                    <section className="pt-block">
+                                        <div className="pt-block__head"><h2>Up next</h2>{played.length > 0 && <button type="button" className="pt-link" onClick={() => setTab('matches')}>All matches <ArrowRight size={14} /></button>}</div>
+                                        {upcoming.length ? <div className="pt-matches">{upcoming.map((m: Match) => <MatchRow key={m.id} m={m} t={t} teams={t.teams || []} />)}</div> : <div className="rg-empty"><b>{finished ? 'All matches played' : 'Nothing scheduled'}</b>{finished ? 'See the results.' : 'Check back when the order of play is out.'}</div>}
                                     </section>
-                                    <section className="fx-section" style={{ marginTop: live.length ? 0 : 34 }}>
-                                        <div className="fx-section__head"><h2>Results</h2></div>
-                                        {recent.length ? <div className="fx-matches">{recent.map((m: Match) => <MatchRow key={m.id} m={m} t={t} teams={t.teams || []} />)}</div> : <div className="fx-empty"><b>No results yet</b>Finished matches show here.</div>}
+                                    <section className="pt-block">
+                                        <div className="pt-block__head"><h2>Results</h2></div>
+                                        {recent.length ? <div className="pt-matches">{recent.map((m: Match) => <MatchRow key={m.id} m={m} t={t} teams={t.teams || []} />)}</div> : <div className="rg-empty"><b>No results yet</b>Finished matches show here.</div>}
                                     </section>
                                 </div>
-                                <section className="fx-section">
-                                    <div className="fx-card fx-card--pad pt-facts">
-                                        <div><small>Format</small><b>{String(cat?.format || t.format || '').replace(/_/g, ' ').toLowerCase() || '—'}</b></div>
-                                        <div><small>Pairs</small><b>{teams.length}</b></div>
-                                        <div><small>Matches played</small><b>{played.filter(isDone).length} / {played.length}</b></div>
-                                        {(cat?.prizeMoney || t.prizeMoney) ? <div><small>Prize money</small><b>{t.currency || 'Rs'} {Number(cat?.prizeMoney || t.prizeMoney).toLocaleString()}</b></div> : null}
-                                        {courts.length > 0 && <div><small>Courts</small><b>{courts.length}</b></div>}
-                                    </div>
-                                </section>
                             </>
                         )}
 
                         {tab === 'matches' && (
-                            <section className="fx-section" style={{ marginTop: 14 }}>
+                            <section className="pt-block">
                                 {courts.length > 1 && (
-                                    <div className="fx-chips" role="group" aria-label="Court" style={{ marginBottom: 14 }}>
-                                        <button type="button" className={`fx-chip ${!court ? 'is-on' : ''}`} onClick={() => setCourt('')}>All courts</button>
-                                        {courts.map(c => <button key={c} type="button" className={`fx-chip ${court === c ? 'is-on' : ''}`} onClick={() => setCourt(c)}>{c}</button>)}
+                                    <div className="pt-chips" role="group" aria-label="Court">
+                                        <button type="button" className={`pt-chip ${!court ? 'is-on' : ''}`} onClick={() => setCourt('')}>All courts</button>
+                                        {courts.map(c => <button key={c} type="button" className={`pt-chip ${court === c ? 'is-on' : ''}`} onClick={() => setCourt(c)}>{c}</button>)}
                                     </div>
                                 )}
                                 <MatchDays list={played.filter((m: Match) => !court || m.court === court)} t={t} />
@@ -245,30 +252,29 @@ export const PadelTournamentPage: React.FC<{ id: string }> = ({ id: key }) => {
                         )}
 
                         {tab === 'standings' && (
-                            <section className="fx-section spx" style={{ marginTop: 14 }}>
+                            <section className="pt-block spx">
                                 <StandingsTable tournament={t} tournamentId={t.id} categoryId={cat?.id || null} initialTeams={teams} matches={played} />
                             </section>
                         )}
 
                         {tab === 'bracket' && (
-                            <section className="fx-section spx" style={{ marginTop: 14 }}>
+                            <section className="pt-block spx">
                                 <SpectatorBracket matches={catMatches} teams={t.teams || []} format={cat?.format || t.format} flags={!!t.showNationFlags} fip={fip} />
                             </section>
                         )}
 
                         {tab === 'teams' && (
-                            <section className="fx-section" style={{ marginTop: 14 }}>
+                            <section className="pt-block">
                                 {teams.length ? (
                                     <div className="pt-teams">
                                         {[...teams].sort((a, b) => String(fip ? fullSurname(a.player1) : a.name).localeCompare(String(fip ? fullSurname(b.player1) : b.name))).map(x => (
-                                            <div key={x.id} className="fx-card pt-team"><PairNames team={x} fip={fip} flags={!!t.showNationFlags} /></div>
+                                            <div key={x.id} className="pt-team"><PairNames team={x} fip={fip} flags={!!t.showNationFlags} /></div>
                                         ))}
                                     </div>
-                                ) : <div className="fx-empty"><b>No pairs yet</b>Accepted pairs show here.</div>}
+                                ) : <div className="rg-empty"><b>No pairs yet</b>Accepted pairs show here.</div>}
                             </section>
                         )}
-                    </main>
-                </div>
+                </main>
             </div>
             {watching && <WatchLivePlayer tournament={t} liveMatches={live} onClose={() => setWatching(false)} />}
         </div>
@@ -285,13 +291,13 @@ const MatchDays = ({ list, t }: { list: Match[]; t: Tournament }) => {
         });
         return [...out.entries()];
     }, [list]);
-    if (!list.length) return <div className="fx-empty"><b>No matches yet</b>The order of play appears here once it's drawn.</div>;
+    if (!list.length) return <div className="rg-empty"><b>No matches yet</b>The order of play appears here once it's drawn.</div>;
     return (
         <>
             {days.map(([k, ms]) => (
                 <div key={k} style={{ marginBottom: 22 }}>
                     <h3 className="pt-day">{k === 'tbc' ? 'Time to be confirmed' : new Date(k).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
-                    <div className="fx-matches">{ms.map(m => <MatchRow key={m.id} m={m} t={t} teams={t.teams || []} />)}</div>
+                    <div className="pt-matches">{ms.map(m => <MatchRow key={m.id} m={m} t={t} teams={t.teams || []} />)}</div>
                 </div>
             ))}
         </>
