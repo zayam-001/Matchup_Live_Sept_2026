@@ -353,3 +353,63 @@
 .spx-theme-dib table tbody tr:hover { background: rgba(216, 240, 65, .06) !important; }
 .spx-theme-dib table tbody tr:nth-child(-n+3) { background: linear-gradient(90deg, rgba(201, 163, 91, .12), transparent 60%); }
 .spx-theme-dib .spx-hero__title { color: #E2C27F; }
+
+/* ==========================================================================
+   RANKD theme (RANKD by Match Up): the poster's royal blue with orange actions.
+   ========================================================================== */
+.spx-theme-rankd, .spx-theme-rankd .spx {
+  --spx-navy: #12309A;
+  --spx-navy-2: #1B45C2;
+  --spx-card: rgba(34, 84, 214, .6);
+  --spx-card-2: rgba(10, 59, 92, .85);
+  --spx-line: rgba(205, 220, 255, .14);
+  --spx-orange: #F0652A;
+  --spx-peach: #FFB28A;
+  --spx-muted: #D3DEFF;
+  --spx-grad: linear-gradient(135deg, #FF8A4F 0%, #F0652A 50%, #E04E18 100%);
+}
+.spx-root.spx-theme-rankd {
+  background:
+    radial-gradient(ellipse 50% 40% at 50% 38%, rgba(120, 160, 255, .16), transparent 72%),
+    radial-gradient(ellipse 60% 55% at 100% 0%, rgba(240, 101, 42, .35), transparent 70%),
+    linear-gradient(170deg, #2059E0 0%, #1A45C4 50%, #12309A 100%);
+}
+.spx-theme-rankd .spx-hero__media { background: linear-gradient(165deg, #2059E0, #12309A); }
+.spx-theme-rankd .spx-hero__media svg { width: 100%; height: 100%; }
+.spx-theme-rankd .spx-hero__shade { background: linear-gradient(180deg, transparent 45%, rgba(12, 34, 118, .8) 100%) !important; }
+.spx-theme-rankd .spx-status, .spx-theme-rankd .spx-chip, .spx-theme-rankd .spx-org { background: rgba(14, 40, 130, .6); border-color: rgba(205, 220, 255, .22); }
+.spx-theme-rankd .spx-status--live { background: rgba(240, 101, 42, .95); color: #ffffff; }
+.spx-theme-rankd .spx-btn--primary { color: #ffffff; box-shadow: 0 14px 36px rgba(240, 101, 42, .35), inset 0 1px 0 rgba(255, 255, 255, .35); }
+.spx-theme-rankd .spx-btn--ghost:hover { border-color: rgba(255, 178, 138, .5); }
+.spx-theme-rankd .spx-stats { background: rgba(14, 40, 130, .8); }
+.spx-theme-rankd .spx-panel { background: linear-gradient(170deg, rgba(34, 84, 214, .55), rgba(14, 40, 130, .82)); border-color: rgba(205, 220, 255, .16); }
+.spx-theme-rankd .spx-dock { background: rgba(14, 40, 130, .9); border-color: rgba(205, 220, 255, .18); }
+.spx-theme-rankd .spx-dock__pill { box-shadow: 0 10px 26px rgba(240, 101, 42, .45); }
+.spx-root.spx-theme-rankd .spx-bar { background: rgba(14, 40, 130, .86) !important; border-color: rgba(240, 101, 42, .22) !important; }
+.spx-root.spx-theme-rankd .spx-bar input:focus { box-shadow: 0 0 0 4px rgba(240, 101, 42, .2) !important; }
+
+.spx-theme-rankd [class*="bg-[#0A0A0A]"], .spx-theme-rankd [class*="bg-[#0a0a0a]"], .spx-theme-rankd [class*="bg-[#0d0d10]"],
+.spx-theme-rankd [class*="bg-[#111111]"], .spx-theme-rankd [class*="bg-[#111113]"], .spx-theme-rankd [class*="bg-[#111114]"],
+.spx-theme-rankd [class*="bg-[#050505]"] { background-color: rgba(14, 40, 130, .8) !important; }
+.spx-theme-rankd [class*="bg-[#18181b]"], .spx-theme-rankd [class*="bg-[#1A1A1A]"], .spx-theme-rankd [class*="bg-[#1a1a1a]"],
+.spx-theme-rankd [class*="bg-[#1B1B1E]"], .spx-theme-rankd [class*="bg-[#161616]"], .spx-theme-rankd [class*="bg-surface-dark"],
+.spx-theme-rankd [class*="bg-surface-panel"], .spx-theme-rankd [class*="bg-surface-ground"], .spx-theme-rankd [class*="bg-card-dark"] { background-color: rgba(34, 84, 214, .5) !important; }
+.spx-theme-rankd [class*="bg-gradient-to-"][class*="from-[#111113]"], .spx-theme-rankd [class*="from-[#0A0A0A]"] { --tw-gradient-from: rgba(14, 40, 130, .96) var(--tw-gradient-from-position) !important; }
+.spx-theme-rankd [class*="border-white/5"], .spx-theme-rankd [class*="border-white/10"] { border-color: rgba(205, 220, 255, .12) !important; }
+.spx-theme-rankd [class*="rounded-2xl"][class*="border"]:hover, .spx-theme-rankd [class*="rounded-3xl"][class*="border"]:hover { border-color: rgba(240, 101, 42, .45) !important; }
+.spx-theme-rankd [class*="text-[#4D78FF]"], .spx-theme-rankd [class*="text-brand"] { color: #FFB28A !important; }
+.spx-theme-rankd [class*="bg-[#4D78FF]"], .spx-theme-rankd [class*="bg-brand"] { background-color: #F0652A !important; }
+.spx-theme-rankd [class*="border-[#4D78FF]"] { border-color: rgba(240, 101, 42, .55) !important; }
+.spx-theme-rankd [class*="from-[#4D78FF]"] { --tw-gradient-from: #FF8A4F var(--tw-gradient-from-position) !important; }
+.spx-theme-rankd [class*="text-[#E65C31]"], .spx-theme-rankd [class*="text-[#E55C30]"] { color: #FF8A4F !important; }
+.spx-theme-rankd [class*="bg-[#E65C31]"], .spx-theme-rankd [class*="bg-[#E55C30]"] { background-color: #F0652A !important; }
+.spx-theme-rankd table thead { background: rgba(10, 59, 92, .92) !important; }
+.spx-theme-rankd table thead th:last-child { color: #FF8A4F !important; }
+.spx-theme-rankd table tbody tr:hover { background: rgba(255, 178, 138, .06) !important; }
+.spx-theme-rankd table tbody tr:nth-child(-n+3) { background: linear-gradient(90deg, rgba(240, 101, 42, .12), transparent 60%); }
+.spx-theme-rankd .spx-hero__title { color: #fff; }
+.spx-theme-rankd .rankd-logo { display: block; width: min(100%, clamp(240px, 38vw, 520px)); height: auto; color: #fff; }
+/* The logo sits on the left here: keep the ribbon to the right side only. */
+.spx-theme-rankd .rankd-ribbon-left { display: none; }
+/* The header's blue Match Up mark would vanish on this blue: white, as on the poster. */
+body:has(.spx-theme-rankd) svg[viewBox="0 0 800 586"] path[fill="#4F6EF7"] { fill: #fff; }

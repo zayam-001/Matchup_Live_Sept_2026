@@ -1,3 +1,4 @@
+import { RankdArt, RankdLogo, isRankd } from './RankdBrand';
 import { CategorySelector } from "./ui/CategorySelector";
 import React, { useState, useEffect, useRef } from 'react';
 import { 
@@ -238,7 +239,7 @@ export const TournamentDetail: React.FC<TournamentDetailProps> = ({
       {/* ── Cinematic hero: the event's own artwork leads ── */}
       <section ref={heroRef} className="spx-hero">
         <div className="spx-hero__media" aria-hidden="true">
-          {tournament.bannerUrl
+          {isRankd(tournament) ? <RankdArt /> : tournament.bannerUrl
             ? <img src={tournament.bannerUrl} alt="" referrerPolicy="no-referrer" />
             : <div className="spx-hero__art"><span className="spx-hero__art-court" /></div>}
         </div>
@@ -250,7 +251,7 @@ export const TournamentDetail: React.FC<TournamentDetailProps> = ({
               {heroStatus === 'live' ? `Live now · ${liveMatches.length} ${liveMatches.length === 1 ? 'match' : 'matches'}` : heroStatus === 'done' ? 'Tournament finished' : heroStatus === 'soon' ? `Starts ${formatFullTime(tournament.startDate)}` : 'Underway'}
             </span>
           </div>
-          <h1 className="spx-hero__title">{tournament.name}</h1>
+          {isRankd(tournament) ? <h1 className="spx-hero__title"><RankdLogo className="rankd-logo" /></h1> : <h1 className="spx-hero__title">{tournament.name}</h1>}
           <div className="spx-hero__meta">
             <span><MapPin size={14} /> {tournament.venue || 'Global Arena'}</span>
             <span><Calendar size={14} /> {formatFullTime(tournament.startDate)}</span>

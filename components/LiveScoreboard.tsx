@@ -5,6 +5,7 @@ import { db, sortSponsors, subscribeToTournaments, subscribeToStandings, isTeamI
 import { useMatchResult } from '../hooks/useMatchResult';
 import { useTournamentDoc } from '../hooks/useTournamentDoc';
 import { useTournamentMatches } from '../hooks/useTournamentMatches';
+import { RankdArt, RankdLogo, isRankd } from './RankdBrand';
 import { MatchStatus, Tournament, TournamentFormat, RoundRobinType, Team, Match, SponsorTier, MatchEvent, BroadcastTheme } from '../types';
 import { CountryFlag, TeamFlags } from './CountrySelect';
 import { Search, Filter, ChevronRight, ChevronLeft, Play, Info, Trophy, History, Timer, MapPin, Award, X, Activity, ChevronDown, Users, Mic, DollarSign, Tv, Calendar, Check, LayoutGrid, List } from 'lucide-react';
@@ -317,7 +318,7 @@ export const LiveScoreboard: React.FC<{ initialTournamentId?: string, initialCat
   }
   
   return (
-    <div className={`spx-root relative min-h-screen ${activeTournament?.broadcastTheme === 'pinktober' ? 'spx-theme-pinktober' : ''} ${activeTournament?.broadcastTheme === 'dib' ? 'spx-theme-dib' : ''} ${(selectedFutsal as any)?.broadcastTheme === 'crimson' ? 'spx-theme-crimson' : ''}`}>
+    <div className={`spx-root relative min-h-screen ${activeTournament?.broadcastTheme === 'pinktober' ? 'spx-theme-pinktober' : ''} ${activeTournament?.broadcastTheme === 'dib' ? 'spx-theme-dib' : ''} ${isRankd(activeTournament) ? 'spx-theme-rankd' : ''} ${(selectedFutsal as any)?.broadcastTheme === 'crimson' ? 'spx-theme-crimson' : ''}`}>
       {/* Sticky Search & Filter Bar */}
       <div className="spx-bar sticky top-[72px] md:top-[88px] z-40 bg-[#0d0d10]/95 backdrop-blur-2xl border-b border-white/10 py-3.5 px-4 md:px-8 mb-4 shadow-xl transition-all">
           <div className="max-w-7xl mx-auto space-y-2.5">
@@ -1745,7 +1746,7 @@ const fipCols = (n: number) => n <= 3 ? FIP_COLS : `minmax(0,1fr) repeat(${n}, $
 
 export interface BroadcastPalette {
     pageBg: string;
-    decor: false | 'fip' | 'ribbon' | 'sofcom' | 'dib'; // background decoration set
+    decor: false | 'fip' | 'ribbon' | 'sofcom' | 'dib' | 'rankd'; // background decoration set
     pageText: string;
     pageMuted: string;
     chipBg: string;
@@ -2023,6 +2024,40 @@ const BROADCAST_THEMES: Record<BroadcastTheme, BroadcastPalette> = {
         font: "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
         upright: true,
     },
+    // RANKD by Match Up: the event poster's royal blue with diagonal light
+    // panels, an orange ribbon and glow, and white cards with orange scores.
+    rankd: {
+        pageBg: 'linear-gradient(165deg, #2059E0 0%, #1A45C4 45%, #12309A 100%)',
+        decor: 'rankd',
+        pageText: '#ffffff',
+        pageMuted: 'rgba(255,255,255,0.82)',
+        chipBg: 'rgba(10,30,110,0.55)',
+        chipBorder: 'rgba(255,255,255,0.28)',
+        cardBorder: '1px solid rgba(255,255,255,0.18)',
+        cardShadow: '0 1.6cqh 4.5cqh rgba(5,16,70,0.5)',
+        cardTopAccent: 'linear-gradient(90deg, #F7752F 0%, #F0652A 60%, #E9561F 100%)',
+        headBg: '#0A3B5C',
+        headText: 'rgba(255,255,255,0.88)',
+        bodyBg: '#ffffff',
+        divider: 'rgba(18,48,154,0.14)',
+        nameText: '#10297F',
+        setText: '#10297F',
+        setCurrent: '#D94F17',
+        scoreBg: 'linear-gradient(180deg, #F7752F 0%, #E9561F 100%)',
+        scoreText: '#ffffff',
+        serveDot: '#A6D61E',
+        footBg: '#0A3B5C',
+        footText: 'rgba(255,255,255,0.88)',
+        statusBg: 'rgba(255,255,255,0.12)',
+        roundBg: '#F0652A',
+        roundText: '#ffffff',
+        flashBg: 'rgba(16,41,127,0.94)',
+        flashText: '#ffffff',
+        stripBg: '#ffffff',
+        stripBorder: 'rgba(240,101,42,0.4)',
+        tickerLabelBg: '#F0652A',
+        tickerText: '#10297F',
+    },
     // Light: for bright venues and daytime screens.
     light: {
         pageBg: [
@@ -2291,6 +2326,8 @@ const BroadcastMode = ({ tournament, onClose }: { tournament: Tournament, onClos
                 </>
             )}
 
+            {theme.decor === 'rankd' && <RankdArt className="absolute inset-0 w-full h-full pointer-events-none" />}
+
             {theme.decor === 'dib' && (
                 <>
                     {/* DIB decoration, purely visual: the poster's white court
@@ -2326,11 +2363,12 @@ const BroadcastMode = ({ tournament, onClose }: { tournament: Tournament, onClos
                 <div className="order-1 flex items-center h-full min-w-0 gap-[10px] md:gap-[1.2vw]">
                     <Logo size={84} variant="white" color={theme.logoColor} className="shrink-0 !w-[46px] md:!w-[clamp(48px,8vh,84px)] !h-auto aspect-[800/586]" />
                     {/* The DIB screen shows the Matchup mark alone next to the sponsor wordmark. */}
-                    {theme.decor !== 'dib' && (
+                    {theme.decor !== 'dib' && theme.decor !== 'rankd' && (
                         <span className="shrink-0 font-bold italic uppercase leading-none tracking-tight text-[18px] md:text-[clamp(20px,3.6vh,40px)]" style={{ color: theme.pageText }}>Matchup</span>
                     )}
                     {/* broadcastLogo: a wide sponsor wordmark for the big screen, when the organiser avatar isn't one. */}
-                    {(tournament.broadcastLogo || tournament.organizerLogo) && (
+                    {/* RANKD's organiser image is its poster; the event logo is the title itself. */}
+                    {(tournament.broadcastLogo || (tournament.organizerLogo && theme.decor !== 'rankd')) && (
                         <>
                             <span className="w-px h-[clamp(28px,5.5vh,64px)] shrink-0" style={{ background: theme.pageMuted }} />
                             <img
@@ -2344,6 +2382,9 @@ const BroadcastMode = ({ tournament, onClose }: { tournament: Tournament, onClos
                 <div className="order-3 col-span-2 md:order-2 md:col-span-1 text-center min-w-0">
                     {/* Italic (slanted) text overhangs its box: the padding keeps
                         the last glyph from being clipped by truncate's overflow. */}
+                    {theme.decor === 'rankd' ? (
+                        <h1 className="m-0 flex justify-center"><RankdLogo className="block w-auto h-[72px] md:h-[clamp(52px,11vh,150px)]" style={{ color: theme.pageText }} /></h1>
+                    ) : (
                     <div className={`italic font-bold uppercase tracking-tight md:whitespace-nowrap md:truncate leading-[1.1] px-[0.2em] text-[28px] md:text-[clamp(22px,5.4vh,72px)] ${theme.decor ? 'drop-shadow-[0_3px_10px_rgba(0,0,0,0.35)]' : ''}`} style={theme.titleColor ? { color: theme.titleColor } : undefined}>
                         {tournament.name}
                         {showYear && (
@@ -2353,6 +2394,7 @@ const BroadcastMode = ({ tournament, onClose }: { tournament: Tournament, onClos
                             </>
                         )}
                     </div>
+                    )}
                     {theme.titleAccent && (
                         <div className="mx-auto mt-[0.4vh] h-[3px] w-[40%] rounded-full" style={{ background: theme.titleAccent }} />
                     )}

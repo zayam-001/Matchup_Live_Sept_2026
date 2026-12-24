@@ -97,3 +97,34 @@
   .pt-pair { font-size: 13px; }
   .pt-sets { font-size: 16px; gap: 8px; }
 }
+
+/* RANKD by Match Up: the event poster's royal blue, orange ribbon and orange actions. */
+.rg.rg--rankd {
+  --rg-line: rgba(255, 255, 255, .18);
+  --rg-card: rgba(16, 44, 146, .72);
+  --rg-card-2: rgba(10, 59, 92, .82);
+  --rg-muted: #D3DEFF;
+  --rg-cream: #FFFFFF;
+  --rg-orange: #F0652A;
+  --rg-peach: #FFB28A;
+  --rg-grad: linear-gradient(135deg, #F7752F 0%, #F0652A 52%, #E04E18 100%);
+  background:
+    radial-gradient(ellipse 45% 620px at 100% 380px, rgba(240, 101, 42, .42), transparent 72%),
+    radial-gradient(ellipse 40% 520px at 0% 100%, rgba(240, 101, 42, .26), transparent 72%),
+    linear-gradient(110deg, transparent 0 22%, rgba(143, 176, 255, .12) 22% 46%, transparent 46%),
+    linear-gradient(165deg, #2059E0 0%, #1A45C4 45%, #12309A 100%);
+}
+.rg--rankd .pt-top { background: rgba(18, 48, 154, .95); }
+.rg--rankd .pt-tabs { background: #12309A; }
+.rg--rankd .pt-page .rg-hero { min-height: 380px; background: linear-gradient(165deg, #2563EB 0%, #1A45C4 50%, #12309A 100%); box-shadow: 0 30px 70px rgba(5, 16, 70, .45), inset 0 1px 0 rgba(255, 255, 255, .15); }
+.rg--rankd .pt-page .rg-hero__img { filter: none; transform: none; }
+.rg--rankd .pt-page .rg-hero::before { background: linear-gradient(180deg, transparent 40%, rgba(12, 34, 118, .55) 100%); }
+.rg--rankd .rg-hero__inner { padding-left: clamp(20px, 14%, 170px); }
+.rg--rankd .rg-hero__sub { color: #fff; }
+.rg--rankd .rankd-logo { display: block; width: min(100%, clamp(230px, 40vw, 470px)); height: auto; margin: 4px 0 6px; color: #fff; }
+.rg--rankd .rg-btn--ghost { background: rgba(12, 34, 118, .6); }
+.rg--rankd .rg-stat--prize b { color: #fff; }
+@media (max-width: 760px) {
+  .rg--rankd .pt-page .rg-hero { min-height: 340px; }
+  .rg--rankd .rg-hero__inner { padding-left: 20px; }
+}

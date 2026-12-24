@@ -9,6 +9,7 @@ import { useTournamentDoc } from '../hooks/useTournamentDoc';
 import { useTournamentMatches } from '../hooks/useTournamentMatches';
 import { SponsorTier, type Match, type Team, type Tournament } from '../types';
 import { MatchupLogo } from './MatchupLogo';
+import { RankdArt, RankdLogo, isRankd } from './RankdBrand';
 import { CountryFlag } from './CountrySelect';
 import { SpectatorBracket, bracketMatches } from './SpectatorBracket';
 import { StandingsTable } from './LiveScoreboard';
@@ -151,8 +152,10 @@ export const PadelTournamentPage: React.FC<{ id: string }> = ({ id: key }) => {
         } catch { /* cancelled */ }
     };
 
+    const rankd = isRankd(t);
+
     return (
-        <div className="rg">
+        <div className={`rg ${rankd ? 'rg--rankd' : ''}`}>
             <header className="pt-top">
                 <div className="pt-top__in">
                     <a className="pt-brand" href="#landing" aria-label="Match Up home"><MatchupLogo className="h-6 w-auto" /></a>
@@ -164,7 +167,7 @@ export const PadelTournamentPage: React.FC<{ id: string }> = ({ id: key }) => {
             </header>
             <div className="rg-page pt-page">
                 <section className="rg-hero">
-                    {banner && <img className="rg-hero__img" src={banner} alt="" />}
+                    {rankd ? <RankdArt className="rg-hero__img" /> : banner && <img className="rg-hero__img" src={banner} alt="" />}
                     {titleSponsor?.logo && <img className="rg-hero__sponsor" src={titleSponsor.logo} alt="Title sponsor" />}
                     <div className="rg-hero__inner">
                         <div className="rg-hero__tags">
@@ -173,7 +176,7 @@ export const PadelTournamentPage: React.FC<{ id: string }> = ({ id: key }) => {
                             {finished && <span className="rg-pill">Finished</span>}
                             <span className="rg-pill">{tier}</span>
                         </div>
-                        <h1 className="rg-hero__title">{t.name}</h1>
+                        <h1 className="rg-hero__title">{rankd ? <RankdLogo className="rankd-logo" /> : t.name}</h1>
                         <div className="rg-hero__sub">
                             {(t.venue || t.city) && <span><MapPin size={15} />{[t.venue, t.city].filter(Boolean).join(' · ')}</span>}
                             {range(t) && <span><Calendar size={15} />{range(t)}</span>}

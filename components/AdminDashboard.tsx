@@ -2937,6 +2937,7 @@ function CreateTournamentWizard({ initialData, onCancel, onCreate }: any) {
                                         { id: 'pinktober', label: 'Pink Ribbon', hint: 'Pinktober events', bg: 'linear-gradient(150deg,#3a0a2a,#6b1048 50%,#9c1857)', card: '#ffffff', accent: '#e83e8c', text: '#4a0d35' },
                                         { id: 'sofcom', label: 'Sofcom', hint: 'Orange gradient · OBS too', bg: 'radial-gradient(ellipse 60% 40% at 100% 35%, rgba(255,122,40,0.7), transparent 75%), radial-gradient(ellipse 60% 40% at 0% 70%, rgba(255,122,40,0.6), transparent 75%), #070504', card: '#ffffff', accent: '#E85624', text: '#111111' },
                                         { id: 'dib', label: 'DIB Green', hint: 'Court green · gold', bg: 'radial-gradient(ellipse 40% 35% at 50% 45%, rgba(200,240,60,0.3), transparent 72%), linear-gradient(170deg,#0D5233,#03200F)', card: '#ffffff', accent: '#C9A35B', text: '#06301E' },
+                                        { id: 'rankd', label: 'RANKD', hint: 'Poster blue · orange', bg: 'radial-gradient(ellipse 45% 60% at 100% 35%, rgba(240,101,42,0.75), transparent 75%), linear-gradient(160deg,#2059E0,#12309A)', card: '#ffffff', accent: '#F0652A', text: '#12309A' },
                                     ] as const).map(opt => {
                                         const active = (data.broadcastTheme || 'matchup') === opt.id;
                                         return (
