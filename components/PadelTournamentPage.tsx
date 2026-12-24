@@ -134,7 +134,7 @@ export const PadelTournamentPage: React.FC<{ id: string }> = ({ id: key }) => {
     const visible = TABS.filter(x => (x.id !== 'bracket' || ko.length > 0) && (x.id !== 'standings' || !pureKnockout));
     // Entries close at the deadline; with none set, they stay open until the tournament starts.
     const closes = new Date(t.registrationDeadline || t.startDate || '');
-    const registrationOpen = !finished && !['DRAFT', 'COMPLETED', 'RETIRED'].includes(String(t.status).toUpperCase()) && (String(t.status).toUpperCase() === 'REGISTRATION' || closes > new Date());
+    const registrationOpen = !finished && !t.registrationClosed && !['DRAFT', 'COMPLETED', 'RETIRED'].includes(String(t.status).toUpperCase()) && (String(t.status).toUpperCase() === 'REGISTRATION' || closes > new Date());
     const streams = tournamentStreams(t).length > 0;
     const tierId = [(t as any).rankingTier, (t as any).pointsSystem].find((x: any) => String(x || '').startsWith('fip'));
     const tier = fip ? getPointsSystem(tierId).label : 'Padel';
@@ -173,6 +173,7 @@ export const PadelTournamentPage: React.FC<{ id: string }> = ({ id: key }) => {
                         <div className="rg-hero__tags">
                             {live.length > 0 && <span className="rg-pill pt-pill--live"><i />{live.length} live</span>}
                             {registrationOpen && <span className="rg-pill rg-pill--hot">Registration open</span>}
+                            {!finished && t.registrationClosed && <span className="rg-pill rg-pill--muted">Registration closed</span>}
                             {finished && <span className="rg-pill">Finished</span>}
                             <span className="rg-pill">{tier}</span>
                         </div>

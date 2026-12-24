@@ -4,6 +4,7 @@ import { BulkUploadTeamsModal } from "./BulkUploadTeamsModal";
 import { TournamentLiveBadge } from "./TournamentLiveBadge";
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { TournamentFormat, SkillLevel, Tournament, MatchStatus, RoundRobinType, Team, Match, SponsorTier, Sponsor, Venue, BroadcastTheme } from '../types';
+import { RegistrationSwitch } from './RegistrationSwitch';
 import { createTournament, deleteTournament, updateTournament, subscribeToTournaments, subscribeToTournament, updateTeamStatus, generateSchedule, assignTeamGroup, updateTournamentTeamsGroups, updateMatchDetails, addKnockoutMatch, subscribeToVenues, uploadSystemImage, getOrganiserCredits, deductOrganiserCredits, enrollTeamManually, subscribeToStandings, searchGlobalTeams, refundOrganiserCredits, retireTournament, appendNewMexicanoRound, deleteMatch, replaceTeamInTournament, editTeamInTournament, syncAllDataToGlobal, getTournamentSponsors, resetMatchToScheduled, checkAndHealTournamentStats, bulkUploadPendingTeams, isTeamInCategory, isMatchInCategory } from '../services/storage';
 import { Check, X, Calendar, Users, Trophy, PlayCircle, Lock, RefreshCcw, ChevronLeft, Plus, ChevronRight, Grid, ArrowRight, Settings, Edit3, ArrowUpRight, MapPin, DollarSign, Database, Trash2, Mail, Phone, Hash, AlertTriangle, Loader2, LogOut, Camera, Image as ImageIcon, Medal, Activity, Clock, PlusCircle, Download, Share2, Copy, QrCode, ExternalLink, List, Archive, ChevronDown, History, RotateCcw, Upload, GitBranch } from 'lucide-react';
 import jsPDF from 'jspdf';
@@ -3638,6 +3639,8 @@ const OverviewTab = ({ tournament, categoryId, onEdit, venues = [] }: { tourname
                     </div>
                     
                     <div className="space-y-4">
+                        <RegistrationSwitch closed={!!tournament.registrationClosed} onChange={closed => updateTournament(tournament.id, { registrationClosed: closed })} />
+
                         <div>
                             <label className="block text-xs font-bold uppercase tracking-widest text-content-muted mb-2">Player Registration Link</label>
                             <div className="flex gap-2">

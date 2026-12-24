@@ -7,6 +7,7 @@ import { Avatar } from './ui/Avatar';
 import './register.css';
 import { useAuth } from '../hooks/useAuth';
 import { CountrySelect } from './CountrySelect';
+import { RankdArt, RankdLogo, isRankd } from './RankdBrand';
 import { formatLabel, getActiveFormat, isTeamAmericanoFormat } from '../lib/teamAmericano';
 
 export const RegistrationForm: React.FC<{ initialTournamentId?: string }> = ({ initialTournamentId }) => {
@@ -288,7 +289,7 @@ export const RegistrationForm: React.FC<{ initialTournamentId?: string }> = ({ i
                         style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}
                         onClick={() => {
                           const targetId = t.slug || t.id;
-                          if (past) { window.location.hash = `tournament/${targetId}`; return; }
+                          if (past || t.registrationClosed) { window.location.hash = `tournament/${targetId}`; return; }
                           if (!currentPlayer) {
                             sessionStorage.setItem('postAuthRedirect', `register/${targetId}`);
                             sessionStorage.setItem('postAuthTournamentId', targetId);
@@ -303,6 +304,7 @@ export const RegistrationForm: React.FC<{ initialTournamentId?: string }> = ({ i
                               {t.bannerUrl && <img src={t.bannerUrl} alt="" loading="lazy" />}
                               <div className="rg-event__tags">
                                   {past && <span className="rg-pill rg-pill--muted">Finished</span>}
+                                  {!past && t.registrationClosed && <span className="rg-pill rg-pill--muted">Registration closed</span>}
                                   <span className="rg-pill">{t.sport || 'Padel'}</span>
                                   {t.skillLevel && <span className="rg-pill">{t.skillLevel}</span>}
                                   {t.isMultiCategory && <span className="rg-pill rg-pill--hot">{t.categories?.length || 0} categories</span>}
@@ -313,7 +315,7 @@ export const RegistrationForm: React.FC<{ initialTournamentId?: string }> = ({ i
                               <div className="rg-meta">
                                   <span><MapPin size={14} /> {t.venue || 'Venue TBD'} · {t.city || 'Karachi'}</span>
                                   {dateRange(t) && <span><Calendar size={14} /> {dateRange(t)}</span>}
-                                  {!past && fmtDate(t.registrationDeadline) && <span><Clock size={14} /> Register by {fmtDate(t.registrationDeadline)}</span>}
+                                  {!past && !t.registrationClosed && fmtDate(t.registrationDeadline) && <span><Clock size={14} /> Register by {fmtDate(t.registrationDeadline)}</span>}
                               </div>
                           </div>
                           <div className="rg-event__foot">
@@ -324,7 +326,7 @@ export const RegistrationForm: React.FC<{ initialTournamentId?: string }> = ({ i
                                       <><small>Entry fee</small><b>{money(t.entryFee, t.currency)}</b></>
                                   )}
                               </div>
-                              <span className="rg-go">{past ? 'View results' : 'Register'} <ArrowRight size={15} /></span>
+                              <span className="rg-go">{past ? 'View results' : t.registrationClosed ? 'View tournament' : 'Register'} <ArrowRight size={15} /></span>
                           </div>
                       </div>
                   );
@@ -356,7 +358,7 @@ export const RegistrationForm: React.FC<{ initialTournamentId?: string }> = ({ i
 
   if (submitted) {
     return (
-      <div className="rg">
+      <div className={`rg ${isRankd(selectedTournament) ? 'rg--rankd' : ''}`}>
         <div className="rg-page">
           <div className="rg-done">
               <div className="rg-done__icon"><CheckCircle size={36} /></div>
@@ -405,15 +407,15 @@ export const RegistrationForm: React.FC<{ initialTournamentId?: string }> = ({ i
 
   const hero = (banner?: string, chip?: string) => (
       <section className="rg-hero">
-          {banner && <img className="rg-hero__img" src={banner} alt="" />}
+          {isRankd(selectedTournament) ? <RankdArt className="rg-hero__img" /> : banner && <img className="rg-hero__img" src={banner} alt="" />}
           {titleSponsor && <img className="rg-hero__sponsor" src={titleSponsor.logo} alt="Title sponsor" />}
           <div className="rg-hero__inner">
               <div className="rg-hero__tags">
-                  <span className="rg-pill rg-pill--hot">Registration open</span>
+                  {selectedTournament.registrationClosed ? <span className="rg-pill rg-pill--muted">Registration closed</span> : <span className="rg-pill rg-pill--hot">Registration open</span>}
                   <span className="rg-pill">{selectedTournament.sport || 'Padel'}</span>
                   {chip && <span className="rg-pill">{chip}</span>}
               </div>
-              <h1 className="rg-hero__title">{selectedTournament.name}</h1>
+              <h1 className="rg-hero__title">{isRankd(selectedTournament) ? <RankdLogo className="rankd-logo" /> : selectedTournament.name}</h1>
               <div className="rg-hero__sub">
                   <span><MapPin size={15} /> {displayVenue || 'Venue TBD'}{selectedTournament.city ? ` · ${selectedTournament.city}` : ''}</span>
                   {dateRange(selectedTournament) && <span><Calendar size={15} /> {dateRange(selectedTournament)}</span>}
@@ -423,9 +425,28 @@ export const RegistrationForm: React.FC<{ initialTournamentId?: string }> = ({ i
       </section>
   );
 
+  // Switched off by the organiser in admin: no form, on any link.
+  if (selectedTournament.registrationClosed) {
+      return (
+        <div className={`rg ${isRankd(selectedTournament) ? 'rg--rankd' : ''}`}>
+          <div className="rg-page rg-page--narrow">
+              <button type="button" onClick={goToList} className="rg-back">
+                  <ArrowLeft size={15} /> All tournaments
+              </button>
+              {hero(selectedTournament.bannerUrl)}
+              <div className="rg-done" style={{ marginTop: 24 }}>
+                  <h2>Registrations are closed</h2>
+                  <p>Entries for <b>{selectedTournament.name}</b> have closed. You can still follow the matches, standings and live scores.</p>
+                  <a className="rg-btn rg-btn--primary" href={`#tournament/${selectedTournament.slug || selectedTournament.id}`}>View tournament <ArrowRight size={16} /></a>
+              </div>
+          </div>
+        </div>
+      );
+  }
+
   if (selectedTournament.isMultiCategory && !selectedCategoryId) {
       return (
-        <div className="rg">
+        <div className={`rg ${isRankd(selectedTournament) ? 'rg--rankd' : ''}`}>
           <div className="rg-page rg-page--narrow">
               <button type="button" onClick={goToList} className="rg-back">
                   <ArrowLeft size={15} /> All tournaments
@@ -486,7 +507,7 @@ export const RegistrationForm: React.FC<{ initialTournamentId?: string }> = ({ i
   const nextStep = () => String(++step).padStart(2, '0');
 
   return (
-    <div className="rg">
+    <div className={`rg ${isRankd(selectedTournament) ? 'rg--rankd' : ''}`}>
     <div className="rg-page rg-page--narrow">
       <button type="button" onClick={() => {
           if (selectedTournament.isMultiCategory) setSelectedCategoryId(null);

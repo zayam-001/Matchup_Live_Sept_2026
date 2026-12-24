@@ -323,3 +323,21 @@
 /* FIP: the serving player is marked by a white ball right after their surname. */
 .themeFip .fipServer { display: inline-flex; align-items: center; }
 .themeFip .fipServer::after { content: ''; width: 9px; height: 9px; margin-left: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, .7); flex-shrink: 0; }
+
+/* RANKD (Tournament.broadcastTheme === 'rankd'): the poster's royal blue with
+   an orange logo tile, orange points and the tennis-ball lime serve dot. */
+.themeRankd {
+  background: linear-gradient(100deg, #2059E0 0%, #1A45C4 50%, #12309A 100%);
+  border-radius: 6px;
+  box-shadow: 0 8px 30px rgba(5, 16, 70, 0.6);
+  padding: 0 12px 0 0;
+  max-width: 940px;
+  overflow: hidden;
+}
+.rankdTile { align-self: stretch; display: flex; align-items: center; flex-shrink: 0; padding: 0 14px; background: linear-gradient(135deg, #F7752F 0%, #E9561F 100%); color: #fff; }
+.rankdTile svg { display: block; width: 96px; height: auto; }
+.themeRankd .obsLeftCol, .themeRankd .obsScoresSection { padding: 5px 0; }
+.themeRankd .obsDivider, .themeRankd .scoreRowDivider { background: rgba(255, 255, 255, 0.28); }
+.themeRankd .pointsCol { width: 44px; border-radius: 4px; background: linear-gradient(180deg, #F7752F 0%, #E9561F 100%); }
+.themeRankd .pointsDivider { background: rgba(255, 255, 255, 0.4); }
+.themeRankd .servingBall { background: radial-gradient(circle at 35% 35%, #F0FF9A 0%, #C6E93A 55%, #8FB01C 100%); box-shadow: 0 0 6px rgba(198, 233, 58, 0.8); }

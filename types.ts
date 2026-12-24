@@ -380,6 +380,7 @@ export interface Tournament {
   refereePasscode: string;
   courts: string[]; 
   registrationDeadline: string;
+  registrationClosed?: boolean; // Organiser switched public registration off
   startDate?: string;
   endDate?: string;
   reopenedAt?: string; // Set when the organiser reopens a finished tournament

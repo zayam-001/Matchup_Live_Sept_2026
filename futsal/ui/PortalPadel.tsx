@@ -33,7 +33,7 @@ export interface PadelData {
     events: { id: string; name: string; startDate?: string; endDate?: string; status?: string; partner: string; category?: string }[];
     partners: { name: string; events: number; last: string }[];
     /** Every padel tournament (for the Events page), lightest fields only. */
-    tournaments: { id: string; slug?: string; name: string; bannerUrl?: string; startDate?: string; endDate?: string; status?: string; venue?: string; city?: string; registrationDeadline?: string }[];
+    tournaments: { id: string; slug?: string; name: string; bannerUrl?: string; startDate?: string; endDate?: string; status?: string; venue?: string; city?: string; registrationDeadline?: string; registrationClosed?: boolean }[];
 }
 
 /** Everything the portal needs about the player's padel, from live data. */
@@ -65,7 +65,7 @@ export const usePadelData = (account: Account): PadelData => {
             const mine = new Set(events.map(e => e.id));
             me = rankings.find(r => myNames.has(normalizeName(r.name)) && r.results.some(x => mine.has(x.tournamentId)));
         }
-        const list = tournaments.map((t: any) => ({ id: t.id, slug: t.slug, name: t.name, bannerUrl: t.bannerUrl, startDate: t.startDate, endDate: t.endDate, status: t.status, venue: t.venue, city: t.city, registrationDeadline: t.registrationDeadline }));
+        const list = tournaments.map((t: any) => ({ id: t.id, slug: t.slug, name: t.name, bannerUrl: t.bannerUrl, startDate: t.startDate, endDate: t.endDate, status: t.status, venue: t.venue, city: t.city, registrationDeadline: t.registrationDeadline, registrationClosed: t.registrationClosed }));
         return { loading, me, rankings, total: rankings.length, events, partners: [...partners.values()].sort((a, b) => b.events - a.events), tournaments: list };
     }, [rankings, tournaments, loading, account]);
 };

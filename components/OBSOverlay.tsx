@@ -3,6 +3,7 @@ import { isFipTournament } from '../lib/pointsSystems';
 import { clockText, pointTag, restTimer } from '../lib/padelMoments';
 import { gsap } from "gsap";
 import styles from "./obs.module.css";
+import { RankdLogo, isRankd } from "./RankdBrand";
 import { Match, MatchStatus } from "../types";
 import { useMatchResult } from "../hooks/useMatchResult";
 import { useTournamentDoc } from "../hooks/useTournamentDoc";
@@ -328,7 +329,7 @@ export default function OBSOverlay({
   // FIP-ranked padel events get the FIP scorebug: navy panel, labelled set columns, blue points column.
   const isFip = isFipTournament(tournament as any);
   const themeClass = tournament?.broadcastTheme === 'sofcom' ? styles.themeSofcom
-    : tournament?.broadcastTheme === 'pinktober' ? styles.themePinktober : isFip ? styles.themeFip : '';
+    : tournament?.broadcastTheme === 'pinktober' ? styles.themePinktober : isRankd(tournament) ? styles.themeRankd : isFip ? styles.themeFip : '';
   // Star point (golden point at deuce), shown on broadcast as "★ STAR POINT".
   const isStarPoint = Boolean((match.score as any)?.goldenPoint);
 
@@ -362,6 +363,7 @@ export default function OBSOverlay({
         <div className={`${styles.obsCard} ${themeClass}`} ref={cardRef}>
           {moment && <div className={styles.momentTag}>{moment}</div>}
           {rest && <div className={styles.restBar}>{rest.label} <b>{clockText(rest.secondsLeft)}</b></div>}
+          {isRankd(tournament) && <div className={styles.rankdTile}><RankdLogo /></div>}
           {/* Left Column: Team 1 & Team 2 Names + Server Indicator */}
           <div className={styles.obsLeftCol}>
             {/* Row 1: Team 1 */}

@@ -665,7 +665,7 @@ export const upcomingEvents = (padel: PadelData, tournaments: FutsalTournament[]
         .map(t => ({
             key: `p-${t.id}`, id: t.id, sport: 'padel', name: t.name, banner: t.bannerUrl, start: t.startDate, end: t.endDate, venue: [t.venue, t.city].filter(Boolean).join(' · '),
             past: ended(t.status, t.endDate),
-            open: !ended(t.status, t.endDate) && (t.registrationDeadline || t.startDate || today) >= today, live: !ended(t.status, t.endDate) && !!t.startDate && t.startDate <= today,
+            open: !ended(t.status, t.endDate) && !t.registrationClosed && (t.registrationDeadline || t.startDate || today) >= today, live: !ended(t.status, t.endDate) && !!t.startDate && t.startDate <= today,
             register: `register/${t.slug || t.id}`, view: `live/${t.id}`,
         }));
     const teamItems: EventItem[] = tournaments

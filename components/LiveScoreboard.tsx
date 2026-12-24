@@ -901,7 +901,7 @@ const TournamentList = ({ tournaments, onSelect, searchQuery = '', dateFilter = 
                             </button>
                             <a 
                                 // Futsal events have no padel registration page; their details live in spectator mode.
-                                href={String(featuredTournament.id).startsWith('futsal:') ? `#live/${futsalSlug(featuredTournament.name) || featuredTournament.id}` : `#register/${featuredTournament.slug || featuredTournament.id}`}
+                                href={String(featuredTournament.id).startsWith('futsal:') ? `#live/${futsalSlug(featuredTournament.name) || featuredTournament.id}` : `#${(featuredTournament as any).registrationClosed ? 'tournament' : 'register'}/${featuredTournament.slug || featuredTournament.id}`}
                                 className="spx-btn spx-btn--ghost"
                             >
                                 <Info size={14} />
